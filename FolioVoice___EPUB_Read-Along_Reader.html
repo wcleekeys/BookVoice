@@ -1,0 +1,4694 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sepia" data-font="serif">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FolioVoice — EPUB Read-Along Reader</title>
+
+  <!-- iOS / PWA Home Screen Optimization -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FolioVoice" />
+  <meta name="theme-color" content="#f4ecd8" id="themeColorMeta" />
+  <meta name="description" content="Synchronized EPUB text-to-voice read-along reader with Kokoro AI neural voices and iPhone Home Screen support." />
+
+  <!-- Inline App Icon (Favicon + iOS Touch Icon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23a65c28'/%3E%3Cpath d='M48 50h36c10 0 18 8 18 18v64c-6-5-14-8-22-8H48V50z' fill='%23fbf6ea'/%3E%3Cpath d='M132 50H96c-10 0-18 8-18 18v64c6-5 14-8 22-8h32V50z' fill='%23f4ecd8'/%3E%3Ccircle cx='90' cy='90' r='18' fill='%23a65c28'/%3E%3Cpolygon points='85,81 100,90 85,99' fill='%23fbf6ea'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23a65c28'/%3E%3Cpath d='M48 50h36c10 0 18 8 18 18v64c-6-5-14-8-22-8H48V50z' fill='%23fbf6ea'/%3E%3Cpath d='M132 50H96c-10 0-18 8-18 18v64c6-5 14-8 22-8h32V50z' fill='%23f4ecd8'/%3E%3Ccircle cx='90' cy='90' r='18' fill='%23a65c28'/%3E%3Cpolygon points='85,81 100,90 85,99' fill='%23fbf6ea'/%3E%3C/svg%3E" />
+
+  <!-- Inline Web App Manifest (injected cleanly for standalone install) -->
+  <link rel="manifest" id="pwaManifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22FolioVoice%20EPUB%20Reader%22%2C%22short_name%22%3A%22FolioVoice%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22start_url%22%3A%22.%22%2C%22background_color%22%3A%22%23f4ecd8%22%2C%22theme_color%22%3A%22%23a65c28%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520180%2520180%27%253E%253Crect%2520width%3D%27180%27%2520height%3D%27180%27%2520rx%3D%2740%27%2520fill%3D%27%2523a65c28%27%2F%253E%253Cpath%2520d%3D%27M48%252050h36c10%25200%252018%25208%252018%252018v64c-6-5-14-8-22-8H48V50z%27%2520fill%3D%27%2523fbf6ea%27%2F%253E%253Cpath%2520d%3D%27M132%252050H96c-10%25200-18%25208-18%252018v64c6-5%252014-8%252022-8h32V50z%27%2520fill%3D%27%2523f4ecd8%27%2F%253E%253Ccircle%2520cx%3D%2790%27%2520cy%3D%2790%27%2520r%3D%2718%27%2520fill%3D%27%2523a65c28%27%2F%253E%253Cpolygon%2520points%3D%2785%2C81%2520100%2C90%252085%2C99%27%2520fill%3D%27%2523fbf6ea%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4ecd8;
+      --bg-elevated: #fbf6ea;
+      --bg-glass: rgba(251, 246, 234, 0.92);
+      --text: #2b2319;
+      --text-muted: #6e5f4b;
+      --border: rgba(74, 58, 38, 0.14);
+      --accent: #a65c28;
+      --accent-soft: rgba(166, 92, 40, 0.12);
+      --accent-text: #ffffff;
+      --success: #2f7d4b;
+      --success-soft: rgba(47, 125, 75, 0.13);
+      --danger: #b42318;
+      --danger-soft: rgba(180, 35, 24, 0.11);
+      --hl-sentence: rgba(217, 165, 67, 0.22);
+      --hl-sentence-border: rgba(180, 128, 35, 0.28);
+      --hl-word: rgba(230, 154, 40, 0.48);
+      --hl-word-text: #1c150c;
+      --shadow: 0 12px 32px rgba(48, 34, 18, 0.14);
+      --shadow-sm: 0 4px 14px rgba(48, 34, 18, 0.08);
+      --reader-size: 19px;
+      --reader-font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+      --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    html[data-theme="light"] {
+      --bg: #fafaf8;
+      --bg-elevated: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.94);
+      --text: #1d2024;
+      --text-muted: #606873;
+      --border: rgba(29, 32, 36, 0.11);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --accent-text: #ffffff;
+      --hl-sentence: rgba(250, 204, 21, 0.24);
+      --hl-sentence-border: rgba(202, 138, 4, 0.28);
+      --hl-word: rgba(245, 158, 11, 0.42);
+      --hl-word-text: #111827;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #121417;
+      --bg-elevated: #1b1f24;
+      --bg-glass: rgba(27, 31, 36, 0.94);
+      --text: #e6e8ec;
+      --text-muted: #98a1ae;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #f0a854;
+      --accent-soft: rgba(240, 168, 84, 0.16);
+      --accent-text: #16120c;
+      --success: #4cc38a;
+      --success-soft: rgba(76, 195, 138, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --hl-sentence: rgba(240, 168, 84, 0.16);
+      --hl-sentence-border: rgba(240, 168, 84, 0.28);
+      --hl-word: rgba(240, 168, 84, 0.48);
+      --hl-word-text: #0f1114;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    html[data-font="sans"] {
+      --reader-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--ui-font);
+      min-height: 100%;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Top Bar (Safe-area aware for iPhone Dynamic Island / Notch) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: calc(56px + var(--safe-top));
+      padding: var(--safe-top) max(14px, var(--safe-right)) 0 max(14px, var(--safe-left));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .topbar-center {
+      min-width: 0;
+      flex: 1;
+      text-align: center;
+      padding: 0 4px;
+    }
+
+    .book-title-bar {
+      font-size: 13.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.01em;
+    }
+
+    .chapter-title-bar {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      min-width: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--border);
+    }
+
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn[aria-expanded="true"],
+    .icon-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    .btn-primary-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .btn-primary-soft:hover {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .top-progress-track {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+      z-index: 39;
+      pointer-events: none;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    /* Main Reader Surface */
+    .reader-shell {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 36px max(22px, var(--safe-right)) calc(176px + var(--safe-bottom)) max(22px, var(--safe-left));
+    }
+
+    .chapter-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .chapter-heading {
+      font-family: var(--reader-font);
+      font-size: clamp(26px, 4vw, 36px);
+      line-height: 1.22;
+      font-weight: 700;
+      text-align: center;
+      margin: 0 0 10px;
+      letter-spacing: -0.015em;
+    }
+
+    .chapter-meta {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 34px;
+    }
+
+    .chapter-content {
+      font-family: var(--reader-font);
+      font-size: var(--reader-size);
+      line-height: 1.82;
+      letter-spacing: 0.004em;
+    }
+
+    .chapter-content p { margin: 0 0 1.2em; text-align: left; }
+    .chapter-content h2,
+    .chapter-content h3,
+    .chapter-content h4 { margin: 1.65em 0 0.7em; line-height: 1.32; font-weight: 700; }
+    .chapter-content blockquote {
+      margin: 1.3em 0;
+      padding: 6px 0 6px 18px;
+      border-left: 3px solid var(--accent);
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .chapter-content .list-block {
+      margin: 0 0 0.65em 1.2em;
+      display: list-item;
+      list-style-type: disc;
+    }
+
+    /* Read-along highlights */
+    .sentence {
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 1px 3px;
+      margin: 0 -1px;
+      transition: background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .sentence:hover { background-color: var(--accent-soft); }
+    .sentence.active-sentence {
+      background-color: var(--hl-sentence);
+      box-shadow: inset 0 0 0 1px var(--hl-sentence-border);
+    }
+
+    .word {
+      border-radius: 4px;
+      padding: 0 1px;
+      transition: background-color 0.08s ease, color 0.08s ease;
+    }
+    .word.active-word {
+      background-color: var(--hl-word);
+      color: var(--hl-word-text);
+      font-weight: 600;
+    }
+
+    /* Chapter Footer Navigation */
+    .chapter-footer {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .footer-progress-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .footer-nav-btns { display: flex; justify-content: space-between; gap: 12px; }
+
+    .nav-card-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 14px;
+      min-height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .nav-card-btn.right { text-align: right; align-items: flex-end; }
+    .nav-card-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+    .nav-card-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .nav-card-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .nav-card-title { font-size: 13.5px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Drawer */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.38);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(336px, 88vw);
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: var(--shadow);
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-book-title { font-size: 16px; font-weight: 700; line-height: 1.3; }
+    .drawer-book-author { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .drawer-actions {
+      display: flex;
+      gap: 8px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-actions .icon-btn {
+      flex: 1;
+      height: 42px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .drawer-summary {
+      padding: 10px 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 24px;
+    }
+
+    .toc-item {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: var(--text);
+      transition: background 0.14s ease;
+    }
+    .toc-item:hover { background: var(--accent-soft); }
+    .toc-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+    .toc-item-count { font-size: 11px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+
+    .drawer-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .text-link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .text-link-btn:hover { background: var(--accent-soft); }
+
+    /* Popovers */
+    .popover {
+      position: fixed;
+      z-index: 65;
+      width: min(334px, calc(100vw - 24px));
+      max-height: calc(100vh - 140px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: none;
+    }
+    .popover.open { display: block; animation: popIn 0.15s ease; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .popover-appearance {
+      top: calc(64px + var(--safe-top));
+      right: max(14px, var(--safe-right));
+    }
+
+    .popover-audio {
+      bottom: calc(100px + var(--safe-bottom));
+      right: max(14px, calc(50% - 375px));
+    }
+
+    .pop-section { margin-bottom: 14px; }
+    .pop-section:last-child { margin-bottom: 0; }
+    .pop-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+      gap: 6px;
+    }
+
+    .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .theme-chip {
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-chip[data-set-theme="light"] { background: #fafaf8; color: #1d2024; }
+    .theme-chip[data-set-theme="sepia"] { background: #f4ecd8; color: #2b2319; }
+    .theme-chip[data-set-theme="dark"] { background: #121417; color: #e6e8ec; }
+    .theme-chip.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      min-height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .seg-btn.active {
+      background: var(--bg-elevated);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .font-size-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .font-size-row button {
+      width: 52px;
+      height: 36px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .font-size-row button:hover { background: var(--accent-soft); color: var(--accent); }
+    .font-size-val { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+
+    .voice-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .select-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      outline: none;
+    }
+    .select-input:focus { border-color: var(--accent); }
+
+    .preview-btn {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .preview-btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    .preview-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Kokoro Status Card */
+    .kokoro-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kokoro-note {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .kokoro-load-btn {
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .kokoro-load-btn:disabled { opacity: 0.65; cursor: wait; }
+
+    .kokoro-progress-track {
+      height: 6px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .kokoro-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .kokoro-error-box {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kokoro-error-box.visible { display: flex; }
+
+    .fallback-btn {
+      align-self: flex-start;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .range-input { width: 100%; accent-color: var(--accent); cursor: pointer; height: 24px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-btn {
+      min-height: 30px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 5px 0;
+      gap: 10px;
+    }
+
+    .switch { position: relative; width: 40px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+      transition: transform 0.18s ease;
+    }
+    .switch input:checked + .switch-slider { background: var(--accent); }
+    .switch input:checked + .switch-slider::before { transform: translateX(16px); }
+
+    .sync-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .sync-badge.ok { background: var(--success-soft); color: var(--success); }
+
+    /* Floating Bottom Audio Control Bar */
+    .audio-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      padding: 0 max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .resume-scroll-pill {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      border: none;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .resume-scroll-pill.visible { display: inline-flex; animation: popIn 0.16s ease; }
+
+    .audio-dock {
+      pointer-events: auto;
+      width: min(760px, 100%);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .dock-progress { position: relative; height: 3px; background: var(--border); width: 100%; }
+    .dock-progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.22s ease; }
+
+    .dock-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+    }
+
+    .dock-status { flex: 1; min-width: 0; }
+    .dock-status-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dock-status-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .engine-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .sleep-pill {
+      display: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .sleep-pill.visible { display: inline-block; }
+
+    .dock-controls { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+    .ctrl-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+    .ctrl-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+    .ctrl-btn:active:not(:disabled) { transform: scale(0.94); }
+    .ctrl-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+
+    .ctrl-play {
+      width: 46px;
+      height: 46px;
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: var(--shadow-sm);
+    }
+    .ctrl-play:hover:not(:disabled) { background: var(--accent); color: var(--accent-text); filter: brightness(1.06); }
+
+    .dock-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .speed-btn {
+      height: 36px;
+      min-width: 48px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .speed-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Modal (Install on iPhone) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: min(420px, 100%);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      animation: popIn 0.16s ease;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+    .step-list {
+      margin: 0 0 14px;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .step-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .tip-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    .tip-box strong { color: var(--text); }
+
+    /* Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(18, 20, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .drop-overlay.visible { display: flex; }
+    .drop-box {
+      width: min(440px, 100%);
+      border: 2px dashed #f0a854;
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 40px 28px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .drop-box h2 { margin: 12px 0 6px; font-size: 20px; }
+    .drop-box p { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 95;
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      .reader-shell { padding-top: 24px; padding-bottom: calc(170px + var(--safe-bottom)); }
+      .open-label { display: none; }
+      .dock-status { display: none; }
+      .dock-main { justify-content: space-between; padding: 8px 10px; }
+      .ctrl-btn { width: 42px; height: 42px; }
+      .ctrl-play { width: 48px; height: 48px; }
+      .popover-audio { right: 12px; left: 12px; width: auto; bottom: calc(90px + var(--safe-bottom)); }
+      .footer-nav-btns { flex-direction: column; }
+      .nav-card-btn.right { text-align: left; align-items: flex-start; }
+    }
+  
+    /* Mode Switcher Bar */
+    .mode-bar {
+      position: sticky;
+      top: calc(56px + var(--safe-top));
+      z-index: 38;
+      display: flex;
+      justify-content: center;
+      padding: 8px max(14px, var(--safe-right)) 8px max(14px, var(--safe-left));
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-tab:hover { color: var(--text); }
+    .mode-tab.active {
+      background: var(--bg-elevated);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .top-progress-track {
+      top: calc(107px + var(--safe-top));
+    }
+
+    /* Convert to Audio Studio */
+    .convert-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 26px max(18px, var(--safe-right)) calc(56px + var(--safe-bottom)) max(18px, var(--safe-left));
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .convert-shell.active { display: flex; }
+
+    .studio-header {
+      text-align: center;
+      padding: 4px 0 6px;
+    }
+    .studio-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .studio-title {
+      font-family: var(--reader-font);
+      font-size: clamp(24px, 3.8vw, 32px);
+      font-weight: 700;
+      margin: 0 0 6px;
+      letter-spacing: -0.015em;
+    }
+    .studio-subtitle {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .studio-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .studio-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .studio-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fmt-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+    .source-meta { min-width: 0; flex: 1; }
+    .source-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .source-author {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-tile {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .scope-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .scope-row .segmented {
+      flex: 1;
+      min-width: 220px;
+      grid-template-columns: 1fr 1fr;
+    }
+    .scope-row .select-input {
+      flex: 1.2;
+      min-width: 200px;
+    }
+
+    .iphone-tip-banner {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      display: none;
+    }
+    .iphone-tip-banner.visible { display: block; }
+
+    /* Visual Narrator Cards */
+    .narrator-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .narrator-card {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+    }
+    .narrator-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .narrator-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .narrator-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .narrator-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 750;
+      font-size: 14px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .narrator-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
+    .narrator-accent { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .narrator-tone { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+    .narrator-sample-btn {
+      align-self: flex-start;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .narrator-sample-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .studio-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .studio-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .cta-primary {
+      flex: 1.5;
+      min-width: 190px;
+      height: 46px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      transition: filter 0.14s ease, transform 0.1s ease;
+    }
+    .cta-primary:hover:not(:disabled) { filter: brightness(1.06); }
+    .cta-primary:active:not(:disabled) { transform: scale(0.98); }
+    .cta-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .cta-secondary {
+      flex: 1;
+      min-width: 160px;
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .cta-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .cta-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Step-by-step Conversion Pipeline */
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .pipe-step {
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+    .pipe-step.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .pipe-step.done {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+    .conv-progress-track {
+      height: 10px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .conv-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+    .conv-status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .keep-open-note {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      background: var(--accent-soft);
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .finished-audio {
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+    }
+
+    .export-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .export-item-meta { min-width: 0; flex: 1; }
+    .export-item-name {
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .export-item-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .stat-val { font-size: 15px; }
+      .pipeline-steps { grid-template-columns: repeat(2, 1fr); }
+      .narrator-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Hidden file input (iOS Files app compatible) -->
+  <input type="file" id="epubInput" class="sr-only" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" />
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" id="tocToggleBtn" title="Chapters & Library" aria-label="Open table of contents">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      </button>
+    </div>
+
+    <div class="topbar-center">
+      <div class="book-title-bar" id="topBookTitle">Classic Read-Along Anthology</div>
+      <div class="chapter-title-bar" id="topChapterTitle">Chapter 1 · Loomings</div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="icon-btn" id="installIphoneBtn" title="Install on iPhone" aria-label="Install on iPhone">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      </button>
+      <button class="icon-btn btn-primary-soft" id="openEpubBtn" title="Open EPUB, PDF, or TXT file">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span class="open-label">Import Book</span>
+      </button>
+      <button class="icon-btn" id="appearanceBtn" title="Themes & Typography" aria-expanded="false" aria-label="Appearance settings">
+        <span style="font-weight:700;font-size:14px;letter-spacing:-0.02em;">Aa</span>
+      </button>
+    </div>
+  </header>
+  <!-- Mode Switcher -->
+  <nav class="mode-bar" aria-label="Workspace mode">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabReadAlong" data-mode="read">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        Read Along
+      </button>
+      <button class="mode-tab" id="tabConvert" data-mode="convert">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        Convert to Audio
+      </button>
+    </div>
+  </nav>
+
+
+  <div class="top-progress-track">
+    <div class="top-progress-fill" id="topProgressFill"></div>
+  </div>
+
+  <!-- Scrim & TOC Drawer -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="tocDrawer" aria-label="Table of Contents">
+    <div class="drawer-header">
+      <div style="min-width:0;">
+        <div class="drawer-book-title" id="drawerBookTitle">Classic Read-Along Anthology</div>
+        <div class="drawer-book-author" id="drawerBookAuthor">Public Domain Demo</div>
+      </div>
+      <button class="icon-btn" id="tocCloseBtn" aria-label="Close chapters">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-actions">
+      <button class="icon-btn" id="drawerImportBtn">Import File</button>
+      <button class="icon-btn" id="drawerDemoBtn">Demo Book</button>
+    </div>
+    <div class="drawer-summary">
+      <span id="drawerChapterCount">3 chapters</span>
+      <span id="drawerBookProgress">0% complete</span>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+    <div class="drawer-footer">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <span id="saveIndicator" style="font-size:11px;color:var(--text-muted);">Position auto-saved</span>
+        <button class="text-link-btn" id="drawerInstallBtn" style="text-align:left;padding:2px 0;">Install on iPhone</button>
+      </div>
+      <button class="text-link-btn" id="resetProgressBtn">Reset</button>
+    </div>
+  </aside>
+
+  <!-- Appearance Popover -->
+  <div class="popover popover-appearance" id="appearancePopover" role="dialog" aria-label="Reader Appearance">
+    <div class="pop-section">
+      <div class="pop-label"><span>Theme</span></div>
+      <div class="theme-grid">
+        <button class="theme-chip" data-set-theme="light">Light</button>
+        <button class="theme-chip" data-set-theme="sepia">Sepia</button>
+        <button class="theme-chip" data-set-theme="dark">Dark</button>
+      </div>
+    </div>
+    <div class="pop-section">
+      <div class="pop-label"><span>Font Style</span></div>
+      <div class="segmented">
+        <button class="seg-btn" data-set-font="serif" style="font-family:Georgia,serif;">Serif</button>
+        <button class="seg-btn" data-set-font="sans">Sans-serif</button>
+      </div>
+    </div>
+    <div class="pop-section">
+      <div class="pop-label"><span>Font Size</span></div>
+      <div class="font-size-row">
+        <button id="fontDecBtn" aria-label="Decrease font size">A−</button>
+        <span class="font-size-val" id="fontSizeVal">19 px</span>
+        <button id="fontIncBtn" aria-label="Increase font size">A+</button>
+      </div>
+    </div>
+    <div class="pop-section">
+      <div class="toggle-row">
+        <span>Auto-scroll while reading</span>
+        <label class="switch">
+          <input type="checkbox" id="autoScrollToggleTop" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Settings Popover -->
+  <div class="popover popover-audio" id="audioPopover" role="dialog" aria-label="Voice and Audio Settings">
+    <!-- Engine Selector -->
+    <div class="pop-section">
+      <div class="pop-label">
+        <span>Voice Engine</span>
+        <span class="sync-badge" id="syncModeBadge">Device Ready</span>
+      </div>
+      <div class="segmented">
+        <button class="seg-btn active" id="engineWebSpeechBtn" data-engine="webspeech">Device Voice</button>
+        <button class="seg-btn" id="engineKokoroBtn" data-engine="kokoro">Kokoro AI ✨</button>
+      </div>
+    </div>
+
+    <!-- Kokoro Panel -->
+    <div class="pop-section" id="kokoroPanel" style="display:none;">
+      <div class="kokoro-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span style="font-size:12.5px;font-weight:700;">Kokoro-82M Neural</span>
+          <span class="sync-badge" id="kokoroRuntimeBadge">Not loaded</span>
+        </div>
+        <p class="kokoro-note" id="kokoroNote">
+          Human-like AI narration run locally on your device. One-time model download (~86 MB quantized), cached automatically by your browser.
+        </p>
+        <button class="kokoro-load-btn" id="loadKokoroBtn">
+          Load Kokoro AI
+        </button>
+        <div id="kokoroProgressWrap" style="display:none;">
+          <div class="kokoro-progress-track">
+            <div class="kokoro-progress-fill" id="kokoroProgressFill"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">
+            <span id="kokoroProgressLabel">Initializing…</span>
+            <span id="kokoroProgressPct">0%</span>
+          </div>
+        </div>
+        <div class="kokoro-error-box" id="kokoroErrorBox">
+          <span id="kokoroErrorText">Could not load Kokoro on this device.</span>
+          <button class="fallback-btn" id="fallbackToDeviceBtn">Switch to Device Voices</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="pop-label"><span>Kokoro Voice (US &amp; UK)</span></div>
+        <div class="voice-row">
+          <select class="select-input" id="kokoroVoiceSelect">
+            <option value="af_heart">Heart · US Female (A)</option>
+            <option value="af_bella">Bella · US Female (A-)</option>
+            <option value="af_nicole">Nicole · US Female</option>
+            <option value="am_adam">Adam · US Male</option>
+            <option value="am_michael">Michael · US Male</option>
+            <option value="bf_emma">Emma · UK Female</option>
+            <option value="bm_george">George · UK Male</option>
+          </select>
+          <button class="preview-btn" id="kokoroPreviewBtn">Preview</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Web Speech Panel -->
+    <div class="pop-section" id="webSpeechPanel">
+      <div class="pop-label"><span>Device / System Voice</span></div>
+      <div class="voice-row">
+        <select class="select-input" id="voiceSelect">
+          <option value="">Loading voices…</option>
+        </select>
+        <button class="preview-btn" id="webSpeechPreviewBtn">Preview</button>
+      </div>
+    </div>
+
+    <!-- Speed -->
+    <div class="pop-section">
+      <div class="pop-label">
+        <span>Speed</span>
+        <span id="rateReadout">1.00×</span>
+      </div>
+      <input type="range" class="range-input" id="rateSlider" min="0.5" max="2.5" step="0.05" value="1" />
+      <div class="pill-row" style="margin-top:8px;" id="speedPresetRow"></div>
+    </div>
+
+    <!-- Pitch (Web Speech) -->
+    <div class="pop-section" id="pitchSection">
+      <div class="pop-label">
+        <span>Pitch</span>
+        <span id="pitchReadout">1.00</span>
+      </div>
+      <input type="range" class="range-input" id="pitchSlider" min="0.5" max="1.8" step="0.05" value="1" />
+    </div>
+
+    <!-- Sleep Timer -->
+    <div class="pop-section">
+      <div class="pop-label">
+        <span>Sleep Timer</span>
+        <span id="sleepReadout">Off</span>
+      </div>
+      <div class="pill-row" id="sleepPresetRow">
+        <button class="pill-btn active" data-sleep="0">Off</button>
+        <button class="pill-btn" data-sleep="15">15m</button>
+        <button class="pill-btn" data-sleep="30">30m</button>
+        <button class="pill-btn" data-sleep="45">45m</button>
+        <button class="pill-btn" data-sleep="60">60m</button>
+      </div>
+    </div>
+
+    <!-- Sync & Scroll toggles -->
+    <div class="pop-section">
+      <div class="toggle-row" id="estWordRow">
+        <span>Estimated word highlight fallback</span>
+        <label class="switch">
+          <input type="checkbox" id="estWordToggle" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span>Auto-scroll active sentence</span>
+        <label class="switch">
+          <input type="checkbox" id="autoScrollToggle" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Reader Content -->
+  <main class="reader-shell" id="readerShell">
+    <div class="chapter-eyebrow" id="chapterEyebrow">Chapter 1 of 3</div>
+    <h1 class="chapter-heading" id="chapterHeading">Loomings — Moby-Dick</h1>
+    <div class="chapter-meta" id="chapterMeta">Herman Melville (1851)</div>
+    <article class="chapter-content" id="chapterContent"></article>
+
+    <footer class="chapter-footer">
+      <div class="footer-progress-info">
+        <span id="footerChapterProgress">Chapter 0% · Sentence 1 of 1</span>
+        <span id="footerBookProgress">Book 0%</span>
+      </div>
+      <div class="footer-nav-btns">
+        <button class="nav-card-btn" id="footerPrevBtn">
+          <span class="nav-card-label">← Previous Chapter</span>
+          <span class="nav-card-title" id="footerPrevTitle">Start of book</span>
+        </button>
+        <button class="nav-card-btn right" id="footerNextBtn">
+          <span class="nav-card-label">Next Chapter →</span>
+          <span class="nav-card-title" id="footerNextTitle">Next</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+  <!-- Convert to Audio Studio View -->
+  <section class="convert-shell" id="convertView" aria-label="Convert to Audiobook Studio">
+    <div class="studio-header">
+      <div class="studio-eyebrow">Local Neural Studio · Free &amp; Private</div>
+      <h1 class="studio-title">Convert Book to Audiobook</h1>
+      <p class="studio-subtitle">Turn EPUB, PDF (auto-cleaned), or TXT manuscripts into downloadable MP3/WAV audiobooks right in your browser.</p>
+    </div>
+
+    <!-- 1. Source Document & Stats -->
+    <div class="studio-card">
+      <div class="studio-card-head">
+        <div class="studio-card-title">
+          <span>1. Source Document</span>
+          <span class="fmt-badge" id="convFormatBadge">DEMO</span>
+        </div>
+        <button class="icon-btn btn-primary-soft" id="convImportBtn" style="height:36px;">
+          Choose EPUB / PDF / TXT
+        </button>
+      </div>
+
+      <div class="source-row">
+        <div class="source-meta">
+          <div class="source-name" id="convBookTitle">Classic Read-Along Anthology</div>
+          <div class="source-author" id="convBookAuthor">Public Domain Demo · 3 chapters</div>
+        </div>
+      </div>
+
+      <div class="scope-row">
+        <div class="segmented">
+          <button class="seg-btn active" id="scopeChapterBtn" data-scope="chapter">Single Chapter</button>
+          <button class="seg-btn" id="scopeFullBtn" data-scope="full">Full Book</button>
+        </div>
+        <select class="select-input" id="convChapterSelect" aria-label="Select chapter to convert"></select>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="stat-val" id="convWordCount">0</div>
+          <div class="stat-lbl">Words</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="convEstDuration">0m</div>
+          <div class="stat-lbl">Est. Audio</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="convChunkCount">0</div>
+          <div class="stat-lbl">Chunks</div>
+        </div>
+      </div>
+
+      <div class="iphone-tip-banner" id="convIphoneTip">
+        <strong>Tip for long books:</strong> Full-length novels work best chapter-by-chapter on iPhone Safari or in a desktop browser so memory stays smooth.
+      </div>
+    </div>
+
+    <!-- 2. Visual Narrator Picker -->
+    <div class="studio-card">
+      <div class="studio-card-head">
+        <div class="studio-card-title">
+          <span>2. Choose a Kokoro Narrator</span>
+          <span class="sync-badge" id="convKokoroBadge">Not loaded</span>
+        </div>
+        <button class="text-link-btn" id="convLoadKokoroBtn">Load Kokoro AI (~86 MB)</button>
+      </div>
+      <div id="convKokoroProgressWrap" style="display:none;">
+        <div class="kokoro-progress-track">
+          <div class="kokoro-progress-fill" id="convKokoroProgressFill"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">
+          <span id="convKokoroProgressLabel">Initializing…</span>
+          <span id="convKokoroProgressPct">0%</span>
+        </div>
+      </div>
+      <div class="narrator-grid" id="narratorGrid"></div>
+    </div>
+
+    <!-- 3. Speed, Format & Actions -->
+    <div class="studio-card">
+      <div class="studio-controls-row">
+        <div>
+          <div class="pop-label" style="margin-bottom:6px;"><span>Narration Speed</span></div>
+          <div class="pill-row" id="convSpeedRow">
+            <button class="pill-btn" data-conv-speed="0.85">0.85×</button>
+            <button class="pill-btn active" data-conv-speed="1">1.0×</button>
+            <button class="pill-btn" data-conv-speed="1.15">1.15×</button>
+            <button class="pill-btn" data-conv-speed="1.25">1.25×</button>
+            <button class="pill-btn" data-conv-speed="1.5">1.5×</button>
+          </div>
+        </div>
+        <div>
+          <div class="pop-label" style="margin-bottom:6px;"><span>Output Format</span></div>
+          <div class="segmented" style="min-width:170px;">
+            <button class="seg-btn active" id="fmtMp3Btn" data-fmt="mp3">MP3</button>
+            <button class="seg-btn" id="fmtWavBtn" data-fmt="wav">WAV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-cta-row">
+        <button class="cta-secondary" id="convPreviewBtn">
+          Generate Preview (~50 words)
+        </button>
+        <button class="cta-primary" id="convStartBtn">
+          Convert to Audiobook
+        </button>
+      </div>
+
+      <div id="convPreviewWrap" style="display:none;flex-direction:column;gap:6px;">
+        <div style="font-size:11.5px;font-weight:650;color:var(--text-muted);" id="convPreviewLabel">Sample Preview</div>
+        <audio class="finished-audio" id="convPreviewAudio" controls playsinline></audio>
+      </div>
+    </div>
+
+    <!-- 4. Active Conversion Pipeline -->
+    <div class="studio-card" id="convProgressCard" style="display:none;">
+      <div class="studio-card-head">
+        <div class="studio-card-title">Creating Audiobook…</div>
+        <button class="fallback-btn" id="convCancelBtn" style="color:var(--danger);border-color:var(--danger);">Cancel</button>
+      </div>
+      <div class="pipeline-steps">
+        <div class="pipe-step" id="pipeRead">1. Read</div>
+        <div class="pipe-step" id="pipePrepare">2. Prepare</div>
+        <div class="pipe-step" id="pipeRecord">3. Record</div>
+        <div class="pipe-step" id="pipeFinalize">4. Finalize</div>
+      </div>
+      <div class="conv-progress-track">
+        <div class="conv-progress-fill" id="convProgressFill"></div>
+      </div>
+      <div class="conv-status-line">
+        <span id="convStageDetail">Preparing text chunks…</span>
+        <span id="convEtaText">0%</span>
+      </div>
+      <div class="keep-open-note">
+        <span>Keep this page open until conversion finishes.</span>
+        <span id="convElapsedText">0:00 elapsed</span>
+      </div>
+    </div>
+
+    <!-- 5. Finished Audiobook Card -->
+    <div class="studio-card" id="convResultCard" style="display:none;">
+      <div class="studio-card-head">
+        <div class="studio-card-title">
+          <span style="color:var(--success);">✓ Audiobook Ready</span>
+          <span class="fmt-badge" id="resultFmtBadge">MP3</span>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted);" id="resultTitleLabel">Chapter 1</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="stat-val" id="resultDuration">0:00</div>
+          <div class="stat-lbl">Duration</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="resultSize">0 MB</div>
+          <div class="stat-lbl">File Size</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="resultProcTime">0s</div>
+          <div class="stat-lbl">Time Taken</div>
+        </div>
+      </div>
+      <audio class="finished-audio" id="resultAudio" controls playsinline></audio>
+      <div class="studio-cta-row">
+        <a class="cta-primary" id="resultDownloadBtn" download="audiobook.mp3" style="text-decoration:none;">
+          Download MP3
+        </a>
+        <button class="cta-secondary" id="resultNextChapBtn" style="display:none;">
+          Next Chapter →
+        </button>
+      </div>
+    </div>
+
+    <!-- Recent Session Exports -->
+    <div class="studio-card" id="convHistoryCard" style="display:none;">
+      <div class="studio-card-head">
+        <div class="studio-card-title">This Session's Exports</div>
+      </div>
+      <div id="convHistoryList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </section>
+
+
+  <!-- Floating Bottom Audio Dock -->
+  <div class="audio-dock-wrap" id="audioDockWrap">
+    <button class="resume-scroll-pill" id="resumeScrollPill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      Resume Auto-Scroll
+    </button>
+
+    <div class="audio-dock" role="region" aria-label="Read-along audio controls">
+      <div class="dock-progress">
+        <div class="dock-progress-fill" id="dockProgressFill"></div>
+      </div>
+      <div class="dock-main">
+        <div class="dock-status">
+          <div class="dock-status-top">
+            <span class="engine-pill" id="dockEnginePill">Device</span>
+            <span id="dockStateText">Ready to read</span>
+            <span class="sleep-pill" id="dockSleepPill">15:00</span>
+          </div>
+          <div class="dock-status-sub" id="dockSubText">Press Space or tap any sentence</div>
+        </div>
+
+        <div class="dock-controls">
+          <button class="ctrl-btn" id="prevChapBtn" title="Previous chapter (Shift+←)" aria-label="Previous chapter">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 20L9 12l10-8v16z"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+          </button>
+          <button class="ctrl-btn" id="prevSentBtn" title="Previous sentence (←)" aria-label="Previous sentence">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="ctrl-btn ctrl-play" id="playPauseBtn" title="Play / Pause (Space)" aria-label="Play">
+            <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <svg id="pauseIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <span class="spinner" id="playLoadingIcon" style="display:none;"></span>
+          </button>
+          <button class="ctrl-btn" id="nextSentBtn" title="Next sentence (→)" aria-label="Next sentence">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button class="ctrl-btn" id="nextChapBtn" title="Next chapter (Shift+→)" aria-label="Next chapter">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 8-10 8V4z"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          </button>
+        </div>
+
+        <div class="dock-right">
+          <button class="speed-btn" id="speedCycleBtn" title="Cycle playback speed">1.0×</button>
+          <button class="ctrl-btn" id="audioSettingsBtn" title="Voice engine, Kokoro AI & sleep timer" aria-expanded="false" aria-label="Audio settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install on iPhone Modal -->
+  <div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="installModalTitle">Install FolioVoice on iPhone</h2>
+        <button class="icon-btn" id="installCloseBtn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <ol class="step-list">
+        <li class="step-item">
+          <span class="step-num">1</span>
+          <span>Host this HTML file on a free HTTPS link (like <strong>Netlify Drop</strong>, <strong>GitHub Pages</strong>, or <strong>Cloudflare Pages</strong>) and open it in <strong>Safari</strong> on your iPhone.</span>
+        </li>
+        <li class="step-item">
+          <span class="step-num">2</span>
+          <span>Tap the <strong>Share</strong> button (square with arrow pointing up) at the bottom of Safari.</span>
+        </li>
+        <li class="step-item">
+          <span class="step-num">3</span>
+          <span>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>. It launches full-screen like a native app!</span>
+        </li>
+      </ol>
+      <div class="tip-box">
+        <strong>iPhone voice tip:</strong> For an instant, zero-RAM backup voice on older iPhones, open <em>Settings → Accessibility → Spoken Content → Voices</em> and download an <strong>Enhanced</strong> or <strong>Premium</strong> Siri voice — it will appear under <strong>Device Voice</strong> here.
+      </div>
+    </div>
+  </div>
+
+  <!-- Drag and Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <h2>Drop EPUB, PDF, or TXT here</h2>
+      <p>Parsed privately inside your browser — nothing is uploaded anywhere.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------------------------------------------------------------
+         Built-in Public Domain Demo Mini-Book
+      --------------------------------------------------------------- */
+      const DEMO_RAW = {
+        id: "demo-classic-anthology-v1",
+        title: "Classic Read-Along Anthology",
+        author: "Public Domain Demo",
+        isDemo: true,
+        chapters: [
+          {
+            title: "Loomings — Moby-Dick",
+            subtitle: "Herman Melville (1851)",
+            blocks: [
+              { type: "p", text: "Call me Ishmael. Some years ago — never mind how long precisely — having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world. It is a way I have of driving off the spleen and regulating the circulation." },
+              { type: "p", text: "Whenever I find myself growing grim about the mouth; whenever it is a damp, drizzly November in my soul; whenever I find myself involuntarily pausing before coffin warehouses, and bringing up the rear of every funeral I meet; then, I account it high time to get to sea as soon as I can." },
+              { type: "p", text: "There now is your insular city of the Manhattoes, belted round by wharves as Indian isles by coral reefs — commerce surrounds it with her surf. Right and left, the streets take you waterward. Its extreme downtown is the battery, where that noble mole is washed by waves, and cooled by breezes, which a few hours previous were out of sight of land." },
+              { type: "blockquote", text: "Yes, as everyone knows, meditation and water are wedded forever." },
+              { type: "p", text: "Say, you are in the country; in some high land of lakes. Take almost any path you please, and ten to one it carries you down in a dale, and leaves you there by a pool in the stream. There is magic in it. Let the most absent-minded of men be plunged in his deepest reveries — stand that man on his legs, set his feet a-going, and he will infallibly lead you to water, if water there be in all that region." }
+            ]
+          },
+          {
+            title: "A Study in Observation",
+            subtitle: "Arthur Conan Doyle (1891)",
+            blocks: [
+              { type: "p", text: "To Sherlock Holmes she is always the woman. I have seldom heard him mention her under any other name. In his eyes she eclipses and predominates the whole of her sex. It was not that he felt any emotion akin to love for Irene Adler. All emotions, and that one particularly, were abhorrent to his cold, precise but admirably balanced mind." },
+              { type: "p", text: "I had seen little of Holmes lately. My marriage had drifted us away from each other. My own complete happiness, and the home-centered interests which rise up around the man who first finds himself master of his own establishment, were sufficient to absorb all my attention, while Holmes, who loathed every form of society with his whole Bohemian soul, remained in our lodgings in Baker Street." },
+              { type: "p", text: "One night — it was on the twentieth of March, 1888 — I was returning from a journey to a patient, when my way led me through Baker Street. As I passed the well-remembered door, which must always be associated in my mind with my wooing, and with the dark incidents of the Study in Scarlet, I was seized with a keen desire to see Holmes again, and to know how he was employing his extraordinary powers." },
+              { type: "p", text: "His rooms were brilliantly lit, and, even as I looked up, I saw his tall, spare figure pass twice in a dark silhouette against the blind. He was pacing the room swiftly, eagerly, with his head sunk upon his chest and his hands clasped behind him." }
+            ]
+          },
+          {
+            title: "First Impressions at Longbourn",
+            subtitle: "Jane Austen (1813)",
+            blocks: [
+              { type: "p", text: "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife. However little known the feelings or views of such a man may be on his first entering a neighborhood, this truth is so well fixed in the minds of the surrounding families, that he is considered the rightful property of some one or other of their daughters." },
+              { type: "p", text: "\"My dear Mr. Bennet,\" said his lady to him one day, \"have you heard that Netherfield Park is let at last?\" Mr. Bennet replied that he had not. \"But it is,\" returned she; \"for Mrs. Long has just been here, and she told me all about it.\"" },
+              { type: "p", text: "Mr. Bennet made no answer. \"Do you not want to know who has taken it?\" cried his wife impatiently. \"You want to tell me, and I have no objection to hearing it.\" This was invitation enough." },
+              { type: "blockquote", text: "Press Play below, click any single word to jump right to it, or drag your own .epub file onto this window to start reading." }
+            ]
+          }
+        ]
+      };
+
+      /* ---------------------------------------------------------------
+         Constants & State
+      --------------------------------------------------------------- */
+      const PREFS_KEY = "foliovoice_prefs_v2";
+      const POS_PREFIX = "foliovoice_pos_v1_";
+      const SPEED_PRESETS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
+      const KOKORO_MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
+      const KOKORO_CDN_URLS = [
+        "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm",
+        "https://esm.sh/kokoro-js@1.2.1",
+        "https://cdn.jsdelivr.net/npm/kokoro-js/+esm"
+      ];
+      const KOKORO_MAX_CACHE = 18;
+      const THEME_COLORS = {
+        sepia: "#f4ecd8",
+        light: "#fafaf8",
+        dark: "#121417"
+      };
+
+      const DEFAULT_PREFS = {
+        theme: "sepia",
+        fontFamily: "serif",
+        fontSize: 19,
+        rate: 1.0,
+        pitch: 1.0,
+        voiceURI: "",
+        engine: "webspeech", // "webspeech" | "kokoro"
+        kokoroVoice: "af_heart",
+        autoScroll: true,
+        estWordSync: true
+      };
+
+      // Shared audio element for Kokoro playback (unlocked on first tap for iOS Safari)
+      const kokoroAudio = new Audio();
+      kokoroAudio.setAttribute("playsinline", "");
+      kokoroAudio.preload = "auto";
+
+      const state = {
+        book: null,
+        chapterIndex: 0,
+        sentenceIndex: 0,
+        wordIndex: -1,
+        isPlaying: false,
+        isPaused: false,
+        isSynthesizing: false,
+        autoScrollTempPaused: false,
+        programmaticScrollUntil: 0,
+        playToken: 0,
+        currentUtterance: null,
+        voices: [],
+        voiceBoundaryConfirmed: false,
+        boundaryFallbackTimer: null,
+        estWordTimer: null,
+        kokoroTTS: null,
+        kokoroLoading: false,
+        kokoroDevice: "",
+        kokoroDtype: "",
+        kokoroCache: new Map(),     // key -> blobUrl
+        kokoroInflight: new Map(),  // key -> Promise<blobUrl>
+        kokoroRafId: null,
+        audioUnlocked: false,
+        wakeLock: null,
+        sleepTimerEnd: 0,
+        sleepMinutes: 0,
+        sleepInterval: null,
+        toastTimer: null,
+        appMode: "read",
+        convScope: "chapter",
+        convChapterIdx: 0,
+        convSpeed: 1.0,
+        convFormat: "mp3",
+        convRunning: false,
+        convCancelToken: 0,
+        convExports: [],
+        prefs: Object.assign({}, DEFAULT_PREFS)
+      };
+
+      /* ---------------------------------------------------------------
+         DOM Refs
+      --------------------------------------------------------------- */
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        themeColorMeta: $("themeColorMeta"),
+        epubInput: $("epubInput"),
+        tocToggleBtn: $("tocToggleBtn"),
+        tocCloseBtn: $("tocCloseBtn"),
+        tocDrawer: $("tocDrawer"),
+        scrim: $("scrim"),
+        installIphoneBtn: $("installIphoneBtn"),
+        drawerInstallBtn: $("drawerInstallBtn"),
+        installModal: $("installModal"),
+        installCloseBtn: $("installCloseBtn"),
+        openEpubBtn: $("openEpubBtn"),
+        drawerImportBtn: $("drawerImportBtn"),
+        drawerDemoBtn: $("drawerDemoBtn"),
+        resetProgressBtn: $("resetProgressBtn"),
+        appearanceBtn: $("appearanceBtn"),
+        appearancePopover: $("appearancePopover"),
+        audioSettingsBtn: $("audioSettingsBtn"),
+        audioPopover: $("audioPopover"),
+        topBookTitle: $("topBookTitle"),
+        topChapterTitle: $("topChapterTitle"),
+        topProgressFill: $("topProgressFill"),
+        drawerBookTitle: $("drawerBookTitle"),
+        drawerBookAuthor: $("drawerBookAuthor"),
+        drawerChapterCount: $("drawerChapterCount"),
+        drawerBookProgress: $("drawerBookProgress"),
+        tocList: $("tocList"),
+        chapterEyebrow: $("chapterEyebrow"),
+        chapterHeading: $("chapterHeading"),
+        chapterMeta: $("chapterMeta"),
+        chapterContent: $("chapterContent"),
+        footerChapterProgress: $("footerChapterProgress"),
+        footerBookProgress: $("footerBookProgress"),
+        footerPrevBtn: $("footerPrevBtn"),
+        footerPrevTitle: $("footerPrevTitle"),
+        footerNextBtn: $("footerNextBtn"),
+        footerNextTitle: $("footerNextTitle"),
+        dockProgressFill: $("dockProgressFill"),
+        dockEnginePill: $("dockEnginePill"),
+        dockStateText: $("dockStateText"),
+        dockSubText: $("dockSubText"),
+        dockSleepPill: $("dockSleepPill"),
+        playPauseBtn: $("playPauseBtn"),
+        playIcon: $("playIcon"),
+        pauseIcon: $("pauseIcon"),
+        playLoadingIcon: $("playLoadingIcon"),
+        prevSentBtn: $("prevSentBtn"),
+        nextSentBtn: $("nextSentBtn"),
+        prevChapBtn: $("prevChapBtn"),
+        nextChapBtn: $("nextChapBtn"),
+        speedCycleBtn: $("speedCycleBtn"),
+        fontDecBtn: $("fontDecBtn"),
+        fontIncBtn: $("fontIncBtn"),
+        fontSizeVal: $("fontSizeVal"),
+        engineWebSpeechBtn: $("engineWebSpeechBtn"),
+        engineKokoroBtn: $("engineKokoroBtn"),
+        kokoroPanel: $("kokoroPanel"),
+        webSpeechPanel: $("webSpeechPanel"),
+        pitchSection: $("pitchSection"),
+        estWordRow: $("estWordRow"),
+        kokoroRuntimeBadge: $("kokoroRuntimeBadge"),
+        kokoroNote: $("kokoroNote"),
+        loadKokoroBtn: $("loadKokoroBtn"),
+        kokoroProgressWrap: $("kokoroProgressWrap"),
+        kokoroProgressFill: $("kokoroProgressFill"),
+        kokoroProgressLabel: $("kokoroProgressLabel"),
+        kokoroProgressPct: $("kokoroProgressPct"),
+        kokoroErrorBox: $("kokoroErrorBox"),
+        kokoroErrorText: $("kokoroErrorText"),
+        fallbackToDeviceBtn: $("fallbackToDeviceBtn"),
+        kokoroVoiceSelect: $("kokoroVoiceSelect"),
+        kokoroPreviewBtn: $("kokoroPreviewBtn"),
+        webSpeechPreviewBtn: $("webSpeechPreviewBtn"),
+        voiceSelect: $("voiceSelect"),
+        syncModeBadge: $("syncModeBadge"),
+        rateSlider: $("rateSlider"),
+        rateReadout: $("rateReadout"),
+        speedPresetRow: $("speedPresetRow"),
+        pitchSlider: $("pitchSlider"),
+        pitchReadout: $("pitchReadout"),
+        sleepPresetRow: $("sleepPresetRow"),
+        sleepReadout: $("sleepReadout"),
+        estWordToggle: $("estWordToggle"),
+        autoScrollToggle: $("autoScrollToggle"),
+        autoScrollToggleTop: $("autoScrollToggleTop"),
+        resumeScrollPill: $("resumeScrollPill"),
+        dropOverlay: $("dropOverlay"),
+        toast: $("toast")
+      };
+
+      /* ---------------------------------------------------------------
+         Safe Storage Helpers
+      --------------------------------------------------------------- */
+      function storageGet(key) {
+        try { return localStorage.getItem(key); } catch (_) { return null; }
+      }
+      function storageSet(key, val) {
+        try { localStorage.setItem(key, val); } catch (_) { /* ignore */ }
+      }
+      function storageRemove(key) {
+        try { localStorage.removeItem(key); } catch (_) { /* ignore */ }
+      }
+
+      function loadPrefs() {
+        const raw = storageGet(PREFS_KEY);
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.prefs = Object.assign({}, DEFAULT_PREFS, parsed);
+          }
+        } catch (_) { /* ignore */ }
+      }
+
+      function savePrefs() {
+        storageSet(PREFS_KEY, JSON.stringify(state.prefs));
+      }
+
+      function bookPosKey(book) {
+        return POS_PREFIX + (book ? book.id : "unknown");
+      }
+
+      function savePosition() {
+        if (!state.book) return;
+        storageSet(bookPosKey(state.book), JSON.stringify({
+          chapterIndex: state.chapterIndex,
+          sentenceIndex: state.sentenceIndex,
+          updatedAt: Date.now()
+        }));
+      }
+
+      function loadPosition(book) {
+        const raw = storageGet(bookPosKey(book));
+        if (!raw) return null;
+        try {
+          const p = JSON.parse(raw);
+          if (typeof p.chapterIndex === "number" && typeof p.sentenceIndex === "number") {
+            return p;
+          }
+        } catch (_) { /* ignore */ }
+        return null;
+      }
+
+      /* ---------------------------------------------------------------
+         Screen Wake Lock (Keep iPhone Screen Awake During Playback)
+      --------------------------------------------------------------- */
+      async function requestWakeLock() {
+        if (!("wakeLock" in navigator) || state.wakeLock) return;
+        try {
+          const lock = await navigator.wakeLock.request("screen");
+          state.wakeLock = lock;
+          lock.addEventListener("release", () => {
+            if (state.wakeLock === lock) state.wakeLock = null;
+          });
+        } catch (_) { /* silently ignore on unsupported/low-battery */ }
+      }
+
+      async function releaseWakeLock() {
+        if (!state.wakeLock) return;
+        try { await state.wakeLock.release(); } catch (_) { /* ignore */ }
+        state.wakeLock = null;
+      }
+
+      /* ---------------------------------------------------------------
+         iOS Safari Audio Unlock
+      --------------------------------------------------------------- */
+      function unlockIOSAudio() {
+        if (state.audioUnlocked) return;
+        state.audioUnlocked = true;
+        try {
+          const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+          kokoroAudio.src = silentWav;
+          const p = kokoroAudio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => { kokoroAudio.pause(); }).catch(() => {});
+          }
+        } catch (_) { /* ignore */ }
+      }
+
+      /* ---------------------------------------------------------------
+         Toast
+      --------------------------------------------------------------- */
+      function showToast(msg, duration = 2700) {
+        clearTimeout(state.toastTimer);
+        els.toast.textContent = msg;
+        els.toast.classList.add("visible");
+        state.toastTimer = setTimeout(() => {
+          els.toast.classList.remove("visible");
+        }, duration);
+      }
+
+      /* ---------------------------------------------------------------
+         Text Tokenization: Paragraphs -> Sentences -> Words
+      --------------------------------------------------------------- */
+      const ABBREV_RE = /\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|Mt|vs|etc|e\.g|i\.e|No|Vol|Ch|p|pp|Fig|Capt|Col|Gen|Lt|Rev|Hon)\.$/i;
+
+      function splitIntoSentences(text) {
+        const cleaned = text.replace(/\s+/g, " ").trim();
+        if (!cleaned) return [];
+
+        const sentences = [];
+        let start = 0;
+        const len = cleaned.length;
+
+        for (let i = 0; i < len; i++) {
+          const ch = cleaned[i];
+          if (ch === "." || ch === "!" || ch === "?") {
+            if (cleaned[i + 1] === "." || cleaned[i + 1] === "!" || cleaned[i + 1] === "?") continue;
+            let end = i + 1;
+            while (end < len && /["'”’\)\]]/.test(cleaned[end])) end++;
+            if (end < len && !/\s/.test(cleaned[end])) continue;
+
+            const candidate = cleaned.slice(start, end).trim();
+            if (ch === "." && ABBREV_RE.test(candidate.replace(/["'”’\)\]]+$/, ""))) continue;
+            if (ch === "." && /(?:^|\s)[A-Z]\.$/.test(candidate.replace(/["'”’\)\]]+$/, ""))) continue;
+
+            if (candidate.length > 0) sentences.push(candidate);
+            while (end < len && /\s/.test(cleaned[end])) end++;
+            start = end;
+            i = end - 1;
+          }
+        }
+
+        if (start < len) {
+          const tail = cleaned.slice(start).trim();
+          if (tail.length > 0) sentences.push(tail);
+        }
+        return sentences;
+      }
+
+      function tokenizeWords(sentenceText) {
+        const words = [];
+        const re = /\S+/g;
+        let match;
+        while ((match = re.exec(sentenceText)) !== null) {
+          words.push({
+            text: match[0],
+            start: match.index,
+            end: match.index + match[0].length
+          });
+        }
+        return words;
+      }
+
+      function computeWordWeights(words) {
+        let total = 0;
+        const cumulative = [];
+        for (const w of words) {
+          // Characters + subtle pause weight for trailing punctuation
+          let weight = Math.max(2, w.text.replace(/[^a-zA-Z0-9]/g, "").length) + 1.2;
+          if (/[,;:—–]$/.test(w.text)) weight += 3.2;
+          else if (/[.!?]["'”’\)\]]*$/.test(w.text)) weight += 4.0;
+          total += weight;
+          cumulative.push(total);
+        }
+        return { total: Math.max(1, total), cumulative };
+      }
+
+      function buildBook(raw) {
+        let globalOffset = 0;
+        const chapters = raw.chapters.map((ch, cIdx) => {
+          let sentenceCounter = 0;
+          const blocks = ch.blocks
+            .map((b) => {
+              const sTexts = splitIntoSentences(b.text);
+              const sentences = sTexts.map((st) => {
+                const words = tokenizeWords(st);
+                return {
+                  idx: sentenceCounter++,
+                  text: st,
+                  words,
+                  weights: computeWordWeights(words)
+                };
+              });
+              return { type: b.type || "p", sentences };
+            })
+            .filter((b) => b.sentences.length > 0);
+
+          const startOffset = globalOffset;
+          globalOffset += sentenceCounter;
+          return {
+            index: cIdx,
+            title: ch.title || `Chapter ${cIdx + 1}`,
+            subtitle: ch.subtitle || raw.author || "",
+            blocks,
+            sentenceCount: sentenceCounter,
+            globalStart: startOffset
+          };
+        }).filter((ch) => ch.sentenceCount > 0);
+
+        return {
+          id: raw.id,
+          title: raw.title || "Untitled Book",
+          author: raw.author || "Unknown Author",
+          format: raw.format || (raw.isDemo ? "DEMO" : "EPUB"),
+          isDemo: !!raw.isDemo,
+          chapters,
+          totalSentences: globalOffset
+        };
+      }
+
+      /* ---------------------------------------------------------------
+         EPUB Client-Side Parser (JSZip)
+      --------------------------------------------------------------- */
+      function normalizePath(baseDir, relPath) {
+        const clean = decodeURIComponent(relPath.split("#")[0].split("?")[0]);
+        const stack = (baseDir ? baseDir.split("/") : []).concat(clean.split("/"));
+        const out = [];
+        for (const seg of stack) {
+          if (!seg || seg === ".") continue;
+          if (seg === "..") out.pop();
+          else out.push(seg);
+        }
+        return out.join("/");
+      }
+
+      function dirOf(path) {
+        const i = path.lastIndexOf("/");
+        return i === -1 ? "" : path.slice(0, i);
+      }
+
+      function findZipFile(zip, path) {
+        if (!path) return null;
+        const exact = zip.file(path);
+        if (exact) return exact;
+        const lower = path.toLowerCase();
+        for (const name of Object.keys(zip.files)) {
+          if (!zip.files[name].dir && name.toLowerCase() === lower) {
+            return zip.file(name);
+          }
+        }
+        return null;
+      }
+
+      function parseXml(str) {
+        const parser = new DOMParser();
+        let doc = parser.parseFromString(str, "application/xml");
+        if (doc.querySelector("parsererror")) {
+          doc = parser.parseFromString(str, "text/html");
+        }
+        return doc;
+      }
+
+      function parseChapterHtml(htmlStr) {
+        const parser = new DOMParser();
+        let doc = parser.parseFromString(htmlStr, "application/xhtml+xml");
+        if (doc.querySelector("parsererror") || !doc.body) {
+          doc = parser.parseFromString(htmlStr, "text/html");
+        }
+        const body = doc.body || doc.documentElement;
+        if (!body) return { heading: "", blocks: [] };
+
+        body.querySelectorAll("script, style, nav, noscript, svg").forEach((el) => el.remove());
+
+        const hFirst = body.querySelector("h1, h2, h3");
+        const heading = hFirst ? hFirst.textContent.replace(/\s+/g, " ").trim() : "";
+
+        const blocks = [];
+        const nodes = body.querySelectorAll("h1, h2, h3, h4, p, blockquote, li");
+        const seen = new Set();
+
+        nodes.forEach((node) => {
+          if (node.tagName.toLowerCase() === "blockquote" && node.querySelector("p")) return;
+          if (node.tagName.toLowerCase() === "li" && node.querySelector("p")) return;
+          const text = node.textContent.replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
+          if (!text || text.length < 2) return;
+          if (seen.has(node)) return;
+          seen.add(node);
+
+          const tag = node.tagName.toLowerCase();
+          let type = "p";
+          if (tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4") type = tag;
+          else if (tag === "blockquote") type = "blockquote";
+          else if (tag === "li") type = "li";
+
+          if ((tag === "h1" || tag === "h2") && blocks.length === 0 && text === heading) return;
+          blocks.push({ type, text });
+        });
+
+        if (blocks.length === 0) {
+          const fallback = (body.textContent || "").split(/\n{2,}/);
+          fallback.forEach((chunk) => {
+            const t = chunk.replace(/\s+/g, " ").trim();
+            if (t.length > 1) blocks.push({ type: "p", text: t });
+          });
+        }
+
+        return { heading, blocks };
+      }
+
+      async function parseEpubFile(file) {
+        if (typeof JSZip === "undefined") {
+          throw new Error("JSZip library failed to load. Check your internet connection.");
+        }
+        const buf = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(buf);
+
+        const containerFile = findZipFile(zip, "META-INF/container.xml");
+        if (!containerFile) throw new Error("Invalid EPUB: missing META-INF/container.xml");
+        const containerDoc = parseXml(await containerFile.async("text"));
+        const rootfileEl = containerDoc.querySelector("rootfile");
+        const opfPath = rootfileEl ? rootfileEl.getAttribute("full-path") : null;
+        if (!opfPath) throw new Error("Invalid EPUB: could not locate OPF package file.");
+
+        const opfFile = findZipFile(zip, opfPath);
+        if (!opfFile) throw new Error("Invalid EPUB: OPF file missing inside archive.");
+        const opfDir = dirOf(opfPath);
+        const opfDoc = parseXml(await opfFile.async("text"));
+
+        const titleEl = opfDoc.getElementsByTagName("dc:title")[0] || opfDoc.querySelector("title");
+        const authorEl = opfDoc.getElementsByTagName("dc:creator")[0] || opfDoc.querySelector("creator");
+        const title = (titleEl && titleEl.textContent.trim()) || file.name.replace(/\.epub$/i, "");
+        const author = (authorEl && authorEl.textContent.trim()) || "Unknown Author";
+
+        const manifest = {};
+        let navHref = null;
+        let ncxHref = null;
+        opfDoc.querySelectorAll("manifest > item").forEach((item) => {
+          const id = item.getAttribute("id");
+          const href = item.getAttribute("href");
+          const mediaType = item.getAttribute("media-type") || "";
+          const props = item.getAttribute("properties") || "";
+          if (id && href) {
+            const fullPath = normalizePath(opfDir, href);
+            manifest[id] = { id, href, fullPath, mediaType, props };
+            if (props.split(/\s+/).includes("nav")) navHref = fullPath;
+            if (mediaType.includes("dtbncx") || fullPath.toLowerCase().endsWith(".ncx")) ncxHref = fullPath;
+          }
+        });
+
+        const spineEl = opfDoc.querySelector("spine");
+        if (spineEl) {
+          const tocAttr = spineEl.getAttribute("toc");
+          if (tocAttr && manifest[tocAttr]) ncxHref = manifest[tocAttr].fullPath;
+        }
+
+        const tocMap = {};
+        if (navHref) {
+          const navFile = findZipFile(zip, navHref);
+          if (navFile) {
+            const navDoc = parseXml(await navFile.async("text"));
+            const navDir = dirOf(navHref);
+            navDoc.querySelectorAll("nav a[href]").forEach((a) => {
+              const label = a.textContent.replace(/\s+/g, " ").trim();
+              const target = normalizePath(navDir, a.getAttribute("href"));
+              if (label && target && !tocMap[target]) tocMap[target] = label;
+            });
+          }
+        }
+        if (ncxHref) {
+          const ncxFile = findZipFile(zip, ncxHref);
+          if (ncxFile) {
+            const ncxDoc = parseXml(await ncxFile.async("text"));
+            const ncxDir = dirOf(ncxHref);
+            ncxDoc.querySelectorAll("navPoint").forEach((np) => {
+              const labelEl = np.querySelector("navLabel text");
+              const contentEl = np.querySelector("content");
+              if (labelEl && contentEl) {
+                const label = labelEl.textContent.replace(/\s+/g, " ").trim();
+                const src = contentEl.getAttribute("src");
+                if (label && src) {
+                  const target = normalizePath(ncxDir, src);
+                  if (!tocMap[target]) tocMap[target] = label;
+                }
+              }
+            });
+          }
+        }
+
+        const itemrefs = Array.from(opfDoc.querySelectorAll("spine > itemref"));
+        if (itemrefs.length === 0) throw new Error("EPUB spine contains no readable chapters.");
+
+        const rawChapters = [];
+        for (const ref of itemrefs) {
+          const idref = ref.getAttribute("idref");
+          const item = manifest[idref];
+          if (!item) continue;
+          const entry = findZipFile(zip, item.fullPath);
+          if (!entry) continue;
+          const html = await entry.async("text");
+          const parsed = parseChapterHtml(html);
+          if (parsed.blocks.length === 0) continue;
+
+          const chapTitle = tocMap[item.fullPath] || parsed.heading || `Chapter ${rawChapters.length + 1}`;
+          rawChapters.push({ title: chapTitle, subtitle: author, blocks: parsed.blocks });
+        }
+
+        if (rawChapters.length === 0) {
+          throw new Error("Could not extract readable text from this EPUB.");
+        }
+
+        const safeId = ("epub_" + title + "_" + author + "_" + rawChapters.length)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .slice(0, 80);
+
+        return buildBook({ id: safeId, title, author, isDemo: false, chapters: rawChapters });
+      }
+
+      /* ---------------------------------------------------------------
+         Rendering
+      --------------------------------------------------------------- */
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[c]);
+      }
+
+      function renderTOC() {
+        const book = state.book;
+        if (!book) return;
+        els.drawerBookTitle.textContent = book.title;
+        els.drawerBookAuthor.textContent = book.author;
+        els.drawerChapterCount.textContent = `${book.chapters.length} ${book.chapters.length === 1 ? "chapter" : "chapters"}`;
+
+        els.tocList.innerHTML = "";
+        book.chapters.forEach((ch, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "toc-item" + (idx === state.chapterIndex ? " active" : "");
+          btn.innerHTML = `<span>${escapeHtml(ch.title)}</span><span class="toc-item-count">${ch.sentenceCount} sent.</span>`;
+          btn.addEventListener("click", () => {
+            closeOverlays();
+            goToChapter(idx, 0, state.isPlaying);
+          });
+          els.tocList.appendChild(btn);
+        });
+      }
+
+      function renderChapter() {
+        const book = state.book;
+        if (!book) return;
+        const ch = book.chapters[state.chapterIndex];
+        if (!ch) return;
+
+        els.topBookTitle.textContent = book.title;
+        els.topChapterTitle.textContent = ch.title;
+        els.chapterEyebrow.textContent = `Chapter ${state.chapterIndex + 1} of ${book.chapters.length}`;
+        els.chapterHeading.textContent = ch.title;
+        els.chapterMeta.textContent = ch.subtitle || book.author;
+
+        const frag = document.createDocumentFragment();
+        ch.blocks.forEach((block) => {
+          let el;
+          if (block.type === "blockquote") el = document.createElement("blockquote");
+          else if (block.type === "li") {
+            el = document.createElement("p");
+            el.className = "list-block";
+          } else if (/^h[1-4]$/.test(block.type)) el = document.createElement(block.type);
+          else el = document.createElement("p");
+
+          block.sentences.forEach((s, i) => {
+            const sSpan = document.createElement("span");
+            sSpan.className = "sentence";
+            sSpan.dataset.sIdx = String(s.idx);
+
+            s.words.forEach((w, wIdx) => {
+              const wSpan = document.createElement("span");
+              wSpan.className = "word";
+              wSpan.dataset.wIdx = String(wIdx);
+              wSpan.dataset.start = String(w.start);
+              wSpan.dataset.end = String(w.end);
+              wSpan.textContent = w.text;
+              sSpan.appendChild(wSpan);
+              if (wIdx < s.words.length - 1) sSpan.appendChild(document.createTextNode(" "));
+            });
+
+            el.appendChild(sSpan);
+            if (i < block.sentences.length - 1) el.appendChild(document.createTextNode(" "));
+          });
+          frag.appendChild(el);
+        });
+
+        els.chapterContent.innerHTML = "";
+        els.chapterContent.appendChild(frag);
+
+        const prevCh = book.chapters[state.chapterIndex - 1];
+        const nextCh = book.chapters[state.chapterIndex + 1];
+        els.footerPrevBtn.disabled = !prevCh;
+        els.footerPrevTitle.textContent = prevCh ? prevCh.title : "Start of book";
+        els.footerNextBtn.disabled = !nextCh;
+        els.footerNextTitle.textContent = nextCh ? nextCh.title : "End of book";
+        els.prevChapBtn.disabled = !prevCh;
+        els.nextChapBtn.disabled = !nextCh;
+
+        renderTOC();
+        updateHighlight(false);
+        updateProgressUI();
+      }
+
+      function getSentenceObjAt(cIdx, sIdx) {
+        const ch = state.book && state.book.chapters[cIdx];
+        if (!ch) return null;
+        for (const b of ch.blocks) {
+          for (const s of b.sentences) {
+            if (s.idx === sIdx) return s;
+          }
+        }
+        return null;
+      }
+
+      function getCurrentSentenceObj() {
+        return getSentenceObjAt(state.chapterIndex, state.sentenceIndex);
+      }
+
+      function updateHighlight(shouldScroll = true) {
+        const prevSent = els.chapterContent.querySelector(".sentence.active-sentence");
+        if (prevSent) prevSent.classList.remove("active-sentence");
+        const prevWord = els.chapterContent.querySelector(".word.active-word");
+        if (prevWord) prevWord.classList.remove("active-word");
+
+        const activeSent = els.chapterContent.querySelector(`.sentence[data-s-idx="${state.sentenceIndex}"]`);
+        if (activeSent) {
+          activeSent.classList.add("active-sentence");
+          if (state.wordIndex >= 0) {
+            const activeWord = activeSent.querySelector(`.word[data-w-idx="${state.wordIndex}"]`);
+            if (activeWord) activeWord.classList.add("active-word");
+          }
+          if (shouldScroll && state.prefs.autoScroll && !state.autoScrollTempPaused) {
+            scrollSentenceIntoView(activeSent);
+          }
+        }
+      }
+
+      function highlightWordOnly(wIdx) {
+        if (wIdx === state.wordIndex) return;
+        const prevWord = els.chapterContent.querySelector(".word.active-word");
+        if (prevWord) prevWord.classList.remove("active-word");
+        state.wordIndex = wIdx;
+        if (wIdx < 0) return;
+        const activeSent = els.chapterContent.querySelector(`.sentence[data-s-idx="${state.sentenceIndex}"]`);
+        if (!activeSent) return;
+        const target = activeSent.querySelector(`.word[data-w-idx="${wIdx}"]`);
+        if (target) target.classList.add("active-word");
+      }
+
+      function scrollSentenceIntoView(el) {
+        const rect = el.getBoundingClientRect();
+        const topBound = 92;
+        const bottomBound = window.innerHeight - 156;
+        if (rect.top < topBound || rect.bottom > bottomBound) {
+          state.programmaticScrollUntil = Date.now() + 700;
+          const targetY = window.scrollY + rect.top - window.innerHeight * 0.34;
+          window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+        }
+      }
+
+      function updateProgressUI() {
+        const book = state.book;
+        if (!book || !book.chapters) return;
+        const ch = book.chapters[state.chapterIndex];
+        if (!ch) return;
+
+        const chapPct = ch.sentenceCount > 0
+          ? Math.round(((state.sentenceIndex + 1) / ch.sentenceCount) * 100)
+          : 0;
+        const bookPos = ch.globalStart + state.sentenceIndex + 1;
+        const bookPct = book.totalSentences > 0
+          ? Math.round((bookPos / book.totalSentences) * 100)
+          : 0;
+
+        els.topProgressFill.style.width = `${bookPct}%`;
+        els.dockProgressFill.style.width = `${chapPct}%`;
+        els.drawerBookProgress.textContent = `${bookPct}% complete`;
+        els.footerChapterProgress.textContent = `Chapter ${chapPct}% · Sentence ${state.sentenceIndex + 1} of ${ch.sentenceCount}`;
+        els.footerBookProgress.textContent = `Book ${bookPct}%`;
+
+        els.prevSentBtn.disabled = state.chapterIndex === 0 && state.sentenceIndex === 0;
+        els.nextSentBtn.disabled =
+          state.chapterIndex === book.chapters.length - 1 &&
+          state.sentenceIndex >= ch.sentenceCount - 1;
+
+        els.dockEnginePill.textContent = state.prefs.engine === "kokoro" ? "Kokoro AI" : "Device";
+
+        if (state.isSynthesizing) {
+          els.dockStateText.textContent = "Generating voice…";
+          els.dockSubText.textContent = `Ch. ${state.chapterIndex + 1} · Sentence ${state.sentenceIndex + 1}/${ch.sentenceCount}`;
+        } else if (state.isPlaying) {
+          els.dockStateText.textContent = "Reading aloud";
+          els.dockSubText.textContent = `Ch. ${state.chapterIndex + 1} · Sentence ${state.sentenceIndex + 1}/${ch.sentenceCount} (${chapPct}%)`;
+        } else if (state.isPaused) {
+          els.dockStateText.textContent = "Paused";
+          els.dockSubText.textContent = `Ch. ${state.chapterIndex + 1} · Sentence ${state.sentenceIndex + 1}/${ch.sentenceCount} (${chapPct}%)`;
+        } else {
+          els.dockStateText.textContent = "Ready to read";
+          els.dockSubText.textContent = "Press Space or tap any sentence";
+        }
+
+        if (state.isSynthesizing) {
+          els.playIcon.style.display = "none";
+          els.pauseIcon.style.display = "none";
+          els.playLoadingIcon.style.display = "inline-block";
+          els.playPauseBtn.setAttribute("aria-label", "Generating audio");
+        } else {
+          els.playLoadingIcon.style.display = "none";
+          els.playIcon.style.display = state.isPlaying ? "none" : "block";
+          els.pauseIcon.style.display = state.isPlaying ? "block" : "none";
+          els.playPauseBtn.setAttribute("aria-label", state.isPlaying ? "Pause" : "Play");
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Kokoro AI Neural Engine (Dynamic ES Module + Prefetch Cache)
+      --------------------------------------------------------------- */
+      function rawAudioToBlobUrl(raw) {
+        if (raw && typeof raw.toBlob === "function") {
+          return URL.createObjectURL(raw.toBlob());
+        }
+        if (raw && typeof raw.toWav === "function") {
+          const wav = raw.toWav();
+          return URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
+        }
+        if (raw && raw.audio && raw.sampling_rate) {
+          const samples = raw.audio;
+          const sr = raw.sampling_rate;
+          const buf = new ArrayBuffer(44 + samples.length * 2);
+          const view = new DataView(buf);
+          const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+          writeStr(0, "RIFF");
+          view.setUint32(4, 36 + samples.length * 2, true);
+          writeStr(8, "WAVE");
+          writeStr(12, "fmt ");
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, 1, true);
+          view.setUint32(24, sr, true);
+          view.setUint32(28, sr * 2, true);
+          view.setUint16(32, 2, true);
+          view.setUint16(34, 16, true);
+          writeStr(36, "data");
+          view.setUint32(40, samples.length * 2, true);
+          let off = 44;
+          for (let i = 0; i < samples.length; i++) {
+            const s = Math.max(-1, Math.min(1, samples[i]));
+            view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            off += 2;
+          }
+          return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+        }
+        throw new Error("Unexpected audio format returned by Kokoro.");
+      }
+
+      async function detectBestDevice() {
+        if (navigator.gpu) {
+          try {
+            const adapter = await navigator.gpu.requestAdapter();
+            if (adapter) return { device: "webgpu", dtype: "fp32" };
+          } catch (_) { /* fall back to WASM */ }
+        }
+        return { device: "wasm", dtype: "q8" };
+      }
+
+      async function importKokoroModule() {
+        let lastErr = null;
+        for (const url of KOKORO_CDN_URLS) {
+          try {
+            const mod = await import(url);
+            if (mod && mod.KokoroTTS) return mod;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error("Unable to load kokoro-js from CDN.");
+      }
+
+      async function loadKokoroModel() {
+        if (state.kokoroTTS) return state.kokoroTTS;
+        if (state.kokoroLoading) return null;
+
+        state.kokoroLoading = true;
+        els.kokoroErrorBox.classList.remove("visible");
+        els.loadKokoroBtn.disabled = true;
+        els.loadKokoroBtn.innerHTML = `<span class="spinner"></span> Loading Kokoro…`;
+        els.kokoroProgressWrap.style.display = "block";
+        els.kokoroProgressFill.style.width = "4%";
+        els.kokoroProgressLabel.textContent = "Downloading library…";
+        els.kokoroProgressPct.textContent = "4%";
+        els.kokoroRuntimeBadge.textContent = "Loading…";
+        els.syncModeBadge.textContent = "Loading Kokoro…";
+
+        try {
+          const { KokoroTTS } = await importKokoroModule();
+          const best = await detectBestDevice();
+          const progressCb = (p) => {
+            if (!p) return;
+            if (typeof p.progress === "number") {
+              const pct = Math.min(99, Math.max(4, Math.round(p.progress)));
+              els.kokoroProgressFill.style.width = `${pct}%`;
+              els.kokoroProgressPct.textContent = `${pct}%`;
+            }
+            if (p.file) {
+              const shortFile = p.file.split("/").pop();
+              els.kokoroProgressLabel.textContent = `Caching ${shortFile}`;
+            } else if (p.status) {
+              els.kokoroProgressLabel.textContent = p.status;
+            }
+          };
+
+          let tts = null;
+          let usedDevice = best.device;
+          let usedDtype = best.dtype;
+
+          try {
+            tts = await KokoroTTS.from_pretrained(KOKORO_MODEL_ID, {
+              dtype: best.dtype,
+              device: best.device,
+              progress_callback: progressCb
+            });
+          } catch (primaryErr) {
+            // Automatic fallback: WASM q8 -> q4 if WebGPU or q8 fails
+            usedDevice = "wasm";
+            usedDtype = best.dtype === "q8" ? "q4" : "q8";
+            els.kokoroProgressLabel.textContent = `Retrying (${usedDevice.toUpperCase()} ${usedDtype})…`;
+            tts = await KokoroTTS.from_pretrained(KOKORO_MODEL_ID, {
+              dtype: usedDtype,
+              device: usedDevice,
+              progress_callback: progressCb
+            });
+          }
+
+          state.kokoroTTS = tts;
+          state.kokoroDevice = usedDevice;
+          state.kokoroDtype = usedDtype;
+
+          els.kokoroProgressFill.style.width = "100%";
+          els.kokoroProgressPct.textContent = "100%";
+          els.kokoroProgressLabel.textContent = "Cached & ready";
+          els.kokoroRuntimeBadge.textContent = `Ready · ${usedDevice.toUpperCase()} (${usedDtype})`;
+          els.kokoroRuntimeBadge.classList.add("ok");
+          els.loadKokoroBtn.style.display = "none";
+          els.kokoroNote.textContent = "Kokoro AI is loaded and cached locally. Audio is generated sentence-by-sentence with lookahead prefetching.";
+          els.syncModeBadge.textContent = "Neural audio sync";
+          els.syncModeBadge.classList.add("ok");
+          showToast(`Kokoro AI ready (${usedDevice.toUpperCase()} · ${usedDtype})`);
+          return tts;
+        } catch (err) {
+          const msg = (err && err.message) ? err.message : "Memory or network error loading Kokoro.";
+          els.kokoroErrorText.textContent = `Could not load Kokoro (${msg}). Older iPhones or restricted connections can use Device Voices instead.`;
+          els.kokoroErrorBox.classList.add("visible");
+          els.kokoroRuntimeBadge.textContent = "Error";
+          els.kokoroRuntimeBadge.classList.remove("ok");
+          els.loadKokoroBtn.disabled = false;
+          els.loadKokoroBtn.textContent = "Retry Loading Kokoro";
+          els.syncModeBadge.textContent = "Fallback needed";
+          els.syncModeBadge.classList.remove("ok");
+          showToast("Kokoro failed to load — switch to Device Voices anytime.", 3600);
+          return null;
+        } finally {
+          state.kokoroLoading = false;
+        }
+      }
+
+      function kokoroCacheKey(voice, text) {
+        return `${voice}|${text}`;
+      }
+
+      function pruneKokoroCache() {
+        while (state.kokoroCache.size > KOKORO_MAX_CACHE) {
+          const oldestKey = state.kokoroCache.keys().next().value;
+          const oldestUrl = state.kokoroCache.get(oldestKey);
+          if (oldestUrl && kokoroAudio.src !== oldestUrl) {
+            try { URL.revokeObjectURL(oldestUrl); } catch (_) { /* ignore */ }
+          }
+          state.kokoroCache.delete(oldestKey);
+        }
+      }
+
+      function getKokoroAudioUrl(text, voice) {
+        const key = kokoroCacheKey(voice, text);
+        if (state.kokoroCache.has(key)) {
+          return Promise.resolve(state.kokoroCache.get(key));
+        }
+        if (state.kokoroInflight.has(key)) {
+          return state.kokoroInflight.get(key);
+        }
+
+        const promise = (async () => {
+          const tts = state.kokoroTTS;
+          if (!tts) throw new Error("Kokoro model not loaded.");
+          const raw = await tts.generate(text, { voice, speed: 1.0 });
+          const url = rawAudioToBlobUrl(raw);
+          state.kokoroCache.set(key, url);
+          pruneKokoroCache();
+          return url;
+        })().finally(() => {
+          state.kokoroInflight.delete(key);
+        });
+
+        state.kokoroInflight.set(key, promise);
+        return promise;
+      }
+
+      function getUpcomingSentences(count = 2) {
+        const out = [];
+        let cIdx = state.chapterIndex;
+        let sIdx = state.sentenceIndex;
+        for (let i = 0; i < count; i++) {
+          const ch = state.book && state.book.chapters[cIdx];
+          if (!ch) break;
+          if (sIdx < ch.sentenceCount - 1) {
+            sIdx++;
+          } else if (cIdx < state.book.chapters.length - 1) {
+            cIdx++;
+            sIdx = 0;
+          } else {
+            break;
+          }
+          const sObj = getSentenceObjAt(cIdx, sIdx);
+          if (sObj) out.push(sObj);
+        }
+        return out;
+      }
+
+      function prefetchAhead() {
+        if (!state.kokoroTTS || state.prefs.engine !== "kokoro") return;
+        const upcoming = getUpcomingSentences(2);
+        const voice = state.prefs.kokoroVoice;
+        // Chain sequentially so we don't spike WASM memory on iPhone
+        upcoming.reduce((chain, sObj) => {
+          return chain.then(() => {
+            if (!state.isPlaying || state.prefs.engine !== "kokoro") return;
+            return getKokoroAudioUrl(sObj.text, voice).catch(() => {});
+          });
+        }, Promise.resolve());
+      }
+
+      function startKokoroWordSync(sObj, token) {
+        stopKokoroWordSync();
+        function tick() {
+          if (token !== state.playToken || !state.isPlaying || state.prefs.engine !== "kokoro") return;
+          const dur = kokoroAudio.duration;
+          if (dur && Number.isFinite(dur) && dur > 0 && sObj.words.length > 0) {
+            const frac = Math.min(0.999, Math.max(0, kokoroAudio.currentTime / dur));
+            const targetWeight = frac * sObj.weights.total;
+            const cum = sObj.weights.cumulative;
+            let matched = 0;
+            for (let i = 0; i < cum.length; i++) {
+              if (targetWeight <= cum[i]) { matched = i; break; }
+            }
+            highlightWordOnly(matched);
+          }
+          state.kokoroRafId = requestAnimationFrame(tick);
+        }
+        state.kokoroRafId = requestAnimationFrame(tick);
+      }
+
+      function stopKokoroWordSync() {
+        if (state.kokoroRafId !== null) {
+          cancelAnimationFrame(state.kokoroRafId);
+          state.kokoroRafId = null;
+        }
+      }
+
+      async function speakSentenceKokoro() {
+        const sObj = getCurrentSentenceObj();
+        if (!sObj) { stopPlayback(false); return; }
+
+        cancelSpeech();
+        const token = ++state.playToken;
+        state.isPlaying = true;
+        state.isPaused = false;
+        state.wordIndex = 0;
+
+        if (!state.kokoroTTS) {
+          state.isSynthesizing = true;
+          updateHighlight(true);
+          updateProgressUI();
+          els.audioPopover.classList.add("open");
+          els.audioSettingsBtn.setAttribute("aria-expanded", "true");
+          const loaded = await loadKokoroModel();
+          if (token !== state.playToken) return;
+          if (!loaded) {
+            state.isSynthesizing = false;
+            state.isPlaying = false;
+            updateProgressUI();
+            return;
+          }
+        }
+
+        const voice = state.prefs.kokoroVoice;
+        const alreadyCached = state.kokoroCache.has(kokoroCacheKey(voice, sObj.text));
+        state.isSynthesizing = !alreadyCached;
+        updateHighlight(true);
+        updateProgressUI();
+        savePosition();
+        requestWakeLock();
+
+        try {
+          const url = await getKokoroAudioUrl(sObj.text, voice);
+          if (token !== state.playToken) return;
+
+          state.isSynthesizing = false;
+          els.syncModeBadge.textContent = "Neural audio sync";
+          els.syncModeBadge.classList.add("ok");
+          updateProgressUI();
+
+          kokoroAudio.onended = null;
+          kokoroAudio.onerror = null;
+          kokoroAudio.src = url;
+          kokoroAudio.playbackRate = state.prefs.rate;
+
+          kokoroAudio.onended = () => {
+            if (token !== state.playToken) return;
+            stopKokoroWordSync();
+            advanceSentenceAuto();
+          };
+          kokoroAudio.onerror = () => {
+            if (token !== state.playToken) return;
+            stopKokoroWordSync();
+            showToast("Audio playback interrupted. Retrying with Device Voice.");
+            setEngine("webspeech");
+          };
+
+          await kokoroAudio.play();
+          startKokoroWordSync(sObj, token);
+          prefetchAhead();
+        } catch (err) {
+          if (token !== state.playToken) return;
+          state.isSynthesizing = false;
+          state.isPlaying = false;
+          state.isPaused = true;
+          updateProgressUI();
+          els.kokoroErrorText.textContent = "Audio generation failed (possibly low memory). Switch to Device Voices for uninterrupted reading.";
+          els.kokoroErrorBox.classList.add("visible");
+          showToast("Kokoro generation error — try Device Voices.");
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Web Speech Engine & Word Sync
+      --------------------------------------------------------------- */
+      function clearWordTimers() {
+        if (state.boundaryFallbackTimer) {
+          clearTimeout(state.boundaryFallbackTimer);
+          state.boundaryFallbackTimer = null;
+        }
+        if (state.estWordTimer) {
+          clearTimeout(state.estWordTimer);
+          state.estWordTimer = null;
+        }
+      }
+
+      function cancelSpeech() {
+        state.playToken++;
+        state.isSynthesizing = false;
+        clearWordTimers();
+        stopKokoroWordSync();
+        state.currentUtterance = null;
+        try {
+          kokoroAudio.onended = null;
+          kokoroAudio.onerror = null;
+          kokoroAudio.pause();
+        } catch (_) { /* ignore */ }
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) { /* ignore */ }
+        }
+      }
+
+      function getSelectedVoice() {
+        if (!state.voices.length) return null;
+        if (state.prefs.voiceURI) {
+          const match = state.voices.find((v) => v.voiceURI === state.prefs.voiceURI);
+          if (match) return match;
+        }
+        return state.voices.find((v) => v.default) || state.voices[0];
+      }
+
+      function startEstimatedWordProgress(sentenceObj, token) {
+        if (!state.prefs.estWordSync || !sentenceObj || sentenceObj.words.length === 0) {
+          els.syncModeBadge.textContent = "Sentence mode";
+          return;
+        }
+        els.syncModeBadge.textContent = "Estimated sync";
+        const totalChars = Math.max(1, sentenceObj.text.length);
+        const estDurationMs = Math.max(600, (sentenceObj.text.length / (14.2 * state.prefs.rate)) * 1000);
+        const words = sentenceObj.words;
+        let idx = Math.max(0, state.wordIndex);
+
+        function step() {
+          if (token !== state.playToken || !state.isPlaying || state.voiceBoundaryConfirmed) return;
+          if (idx >= words.length) return;
+          highlightWordOnly(idx);
+          const wLen = Math.max(2, words[idx].text.length + 1);
+          const delay = Math.max(70, (wLen / totalChars) * estDurationMs);
+          idx++;
+          state.estWordTimer = setTimeout(step, delay);
+        }
+        step();
+      }
+
+      function speakSentenceWebSpeech() {
+        if (!("speechSynthesis" in window)) {
+          showToast("Speech synthesis is not supported in this browser.");
+          state.isPlaying = false;
+          updateProgressUI();
+          return;
+        }
+
+        const sObj = getCurrentSentenceObj();
+        if (!sObj) { stopPlayback(false); return; }
+
+        cancelSpeech();
+        const token = ++state.playToken;
+        state.isPlaying = true;
+        state.isPaused = false;
+        state.voiceBoundaryConfirmed = false;
+        state.wordIndex = 0;
+
+        updateHighlight(true);
+        updateProgressUI();
+        savePosition();
+        requestWakeLock();
+
+        const utter = new SpeechSynthesisUtterance(sObj.text);
+        const voice = getSelectedVoice();
+        if (voice) utter.voice = voice;
+        utter.rate = state.prefs.rate;
+        utter.pitch = state.prefs.pitch;
+        state.currentUtterance = utter;
+
+        state.boundaryFallbackTimer = setTimeout(() => {
+          if (token === state.playToken && state.isPlaying && !state.voiceBoundaryConfirmed) {
+            startEstimatedWordProgress(sObj, token);
+          }
+        }, 420);
+
+        utter.onboundary = (event) => {
+          if (token !== state.playToken || !state.isPlaying) return;
+          if (event.name && event.name !== "word") return;
+          state.voiceBoundaryConfirmed = true;
+          clearWordTimers();
+          els.syncModeBadge.textContent = "Live word sync";
+          els.syncModeBadge.classList.add("ok");
+
+          const cIdx = typeof event.charIndex === "number" ? event.charIndex : 0;
+          let matched = -1;
+          for (let i = 0; i < sObj.words.length; i++) {
+            const w = sObj.words[i];
+            if (cIdx >= w.start && cIdx < w.end) { matched = i; break; }
+            if (cIdx < w.start) { matched = Math.max(0, i); break; }
+          }
+          if (matched === -1 && sObj.words.length > 0) matched = sObj.words.length - 1;
+          highlightWordOnly(matched);
+        };
+
+        utter.onend = () => {
+          if (token !== state.playToken) return;
+          clearWordTimers();
+          advanceSentenceAuto();
+        };
+
+        utter.onerror = (ev) => {
+          if (token !== state.playToken) return;
+          if (ev.error === "canceled" || ev.error === "interrupted") return;
+          clearWordTimers();
+          showToast("Voice playback paused — try selecting another voice.");
+          state.isPlaying = false;
+          state.isPaused = true;
+          releaseWakeLock();
+          updateProgressUI();
+        };
+
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          showToast("Unable to start speech synthesis.");
+          state.isPlaying = false;
+          releaseWakeLock();
+          updateProgressUI();
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Unified Playback Dispatch
+      --------------------------------------------------------------- */
+      function speakCurrentSentence() {
+        unlockIOSAudio();
+        if (state.prefs.engine === "kokoro") {
+          speakSentenceKokoro();
+        } else {
+          speakSentenceWebSpeech();
+        }
+      }
+
+      function advanceSentenceAuto() {
+        const ch = state.book && state.book.chapters[state.chapterIndex];
+        if (!ch) return;
+        if (state.sentenceIndex < ch.sentenceCount - 1) {
+          state.sentenceIndex++;
+          speakCurrentSentence();
+        } else if (state.chapterIndex < state.book.chapters.length - 1) {
+          state.chapterIndex++;
+          state.sentenceIndex = 0;
+          renderChapter();
+          speakCurrentSentence();
+        } else {
+          stopPlayback(true);
+          showToast("Finished reading the book!");
+        }
+      }
+
+      function pausePlayback() {
+        cancelSpeech();
+        state.isPlaying = false;
+        state.isPaused = true;
+        releaseWakeLock();
+        updateProgressUI();
+        savePosition();
+      }
+
+      function stopPlayback(resetWord = true) {
+        cancelSpeech();
+        state.isPlaying = false;
+        state.isPaused = false;
+        if (resetWord) state.wordIndex = -1;
+        releaseWakeLock();
+        updateHighlight(false);
+        updateProgressUI();
+        savePosition();
+      }
+
+      function togglePlayPause() {
+        unlockIOSAudio();
+        if (state.isPlaying || state.isSynthesizing) {
+          pausePlayback();
+        } else {
+          state.autoScrollTempPaused = false;
+          els.resumeScrollPill.classList.remove("visible");
+          speakCurrentSentence();
+        }
+      }
+
+      function stepSentence(delta) {
+        const ch = state.book && state.book.chapters[state.chapterIndex];
+        if (!ch) return;
+        const wasPlaying = state.isPlaying;
+
+        if (delta > 0) {
+          if (state.sentenceIndex < ch.sentenceCount - 1) state.sentenceIndex++;
+          else if (state.chapterIndex < state.book.chapters.length - 1) {
+            state.chapterIndex++;
+            state.sentenceIndex = 0;
+            renderChapter();
+          } else return;
+        } else {
+          if (state.sentenceIndex > 0) state.sentenceIndex--;
+          else if (state.chapterIndex > 0) {
+            state.chapterIndex--;
+            state.sentenceIndex = Math.max(0, state.book.chapters[state.chapterIndex].sentenceCount - 1);
+            renderChapter();
+          } else return;
+        }
+
+        state.wordIndex = -1;
+        state.autoScrollTempPaused = false;
+        els.resumeScrollPill.classList.remove("visible");
+        savePosition();
+        if (wasPlaying) speakCurrentSentence();
+        else { updateHighlight(true); updateProgressUI(); }
+      }
+
+      function goToChapter(cIdx, sIdx = 0, autoPlay = false) {
+        if (!state.book || cIdx < 0 || cIdx >= state.book.chapters.length) return;
+        cancelSpeech();
+        state.chapterIndex = cIdx;
+        const maxS = Math.max(0, state.book.chapters[cIdx].sentenceCount - 1);
+        state.sentenceIndex = Math.min(sIdx, maxS);
+        state.wordIndex = -1;
+        state.autoScrollTempPaused = false;
+        els.resumeScrollPill.classList.remove("visible");
+        renderChapter();
+        savePosition();
+        if (autoPlay) speakCurrentSentence();
+        else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          state.isPlaying = false;
+          releaseWakeLock();
+          updateProgressUI();
+        }
+      }
+
+      function setEngine(engine) {
+        if (state.prefs.engine === engine) return;
+        const wasPlaying = state.isPlaying;
+        cancelSpeech();
+        state.isPlaying = false;
+        state.prefs.engine = engine;
+        savePrefs();
+        applyPrefsToUI();
+        updateProgressUI();
+        if (engine === "kokoro") {
+          els.syncModeBadge.textContent = state.kokoroTTS ? "Neural audio sync" : "Load required";
+          els.syncModeBadge.classList.toggle("ok", !!state.kokoroTTS);
+        } else {
+          els.syncModeBadge.textContent = "Device Ready";
+          els.syncModeBadge.classList.remove("ok");
+        }
+        if (wasPlaying) speakCurrentSentence();
+      }
+
+      /* ---------------------------------------------------------------
+         Voice Previews
+      --------------------------------------------------------------- */
+      async function previewKokoroVoice() {
+        unlockIOSAudio();
+        const btn = els.kokoroPreviewBtn;
+        btn.disabled = true;
+        btn.textContent = "…";
+        try {
+          if (!state.kokoroTTS) {
+            const loaded = await loadKokoroModel();
+            if (!loaded) return;
+          }
+          cancelSpeech();
+          const sample = "Hello! This is FolioVoice reading aloud with Kokoro neural speech.";
+          const url = await getKokoroAudioUrl(sample, state.prefs.kokoroVoice);
+          kokoroAudio.src = url;
+          kokoroAudio.playbackRate = state.prefs.rate;
+          await kokoroAudio.play();
+        } catch (_) {
+          showToast("Could not preview Kokoro voice.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Preview";
+        }
+      }
+
+      function previewWebSpeechVoice() {
+        if (!("speechSynthesis" in window)) return;
+        cancelSpeech();
+        const u = new SpeechSynthesisUtterance("Hello! This is your device voice reading in FolioVoice.");
+        const v = getSelectedVoice();
+        if (v) u.voice = v;
+        u.rate = state.prefs.rate;
+        u.pitch = state.prefs.pitch;
+        try { window.speechSynthesis.speak(u); } catch (_) { /* ignore */ }
+      }
+
+      /* ---------------------------------------------------------------
+         Voices Loading (Web Speech)
+      --------------------------------------------------------------- */
+      function populateVoices() {
+        if (!("speechSynthesis" in window)) {
+          els.voiceSelect.innerHTML = `<option value="">Speech not supported</option>`;
+          if (state.prefs.engine === "webspeech") els.syncModeBadge.textContent = "Unavailable";
+          return;
+        }
+        const all = window.speechSynthesis.getVoices() || [];
+        if (all.length === 0) return;
+
+        const sorted = all.slice().sort((a, b) => {
+          const aEn = a.lang && a.lang.toLowerCase().startsWith("en") ? 0 : 1;
+          const bEn = b.lang && b.lang.toLowerCase().startsWith("en") ? 0 : 1;
+          if (aEn !== bEn) return aEn - bEn;
+          return a.name.localeCompare(b.name);
+        });
+
+        state.voices = sorted;
+        els.voiceSelect.innerHTML = "";
+        sorted.forEach((v) => {
+          const opt = document.createElement("option");
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})${v.localService ? "" : " · Cloud"}`;
+          els.voiceSelect.appendChild(opt);
+        });
+
+        if (state.prefs.voiceURI && sorted.some((v) => v.voiceURI === state.prefs.voiceURI)) {
+          els.voiceSelect.value = state.prefs.voiceURI;
+        } else {
+          const def = sorted.find((v) => v.default) || sorted[0];
+          if (def) {
+            state.prefs.voiceURI = def.voiceURI;
+            els.voiceSelect.value = def.voiceURI;
+          }
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Sleep Timer
+      --------------------------------------------------------------- */
+      function setSleepTimer(minutes) {
+        if (state.sleepInterval) {
+          clearInterval(state.sleepInterval);
+          state.sleepInterval = null;
+        }
+        state.sleepMinutes = minutes;
+
+        els.sleepPresetRow.querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.sleep) === minutes);
+        });
+
+        if (minutes <= 0) {
+          state.sleepTimerEnd = 0;
+          els.sleepReadout.textContent = "Off";
+          els.dockSleepPill.classList.remove("visible");
+          return;
+        }
+
+        state.sleepTimerEnd = Date.now() + minutes * 60 * 1000;
+        updateSleepDisplay();
+        els.dockSleepPill.classList.add("visible");
+        showToast(`Sleep timer set for ${minutes} min`);
+
+        state.sleepInterval = setInterval(() => {
+          const remaining = state.sleepTimerEnd - Date.now();
+          if (remaining <= 0) {
+            setSleepTimer(0);
+            if (state.isPlaying) {
+              pausePlayback();
+              showToast("Sleep timer ended — playback paused.");
+            }
+          } else {
+            updateSleepDisplay();
+          }
+        }, 1000);
+      }
+
+      function updateSleepDisplay() {
+        const secs = Math.max(0, Math.ceil((state.sleepTimerEnd - Date.now()) / 1000));
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        const formatted = `${m}:${String(s).padStart(2, "0")}`;
+        els.sleepReadout.textContent = formatted;
+        els.dockSleepPill.textContent = formatted;
+      }
+
+      /* ---------------------------------------------------------------
+         Appearance & Speed Helpers
+      --------------------------------------------------------------- */
+      function applyPrefsToUI() {
+        document.documentElement.setAttribute("data-theme", state.prefs.theme);
+        document.documentElement.setAttribute("data-font", state.prefs.fontFamily);
+        document.documentElement.style.setProperty("--reader-size", `${state.prefs.fontSize}px`);
+        if (els.themeColorMeta && THEME_COLORS[state.prefs.theme]) {
+          els.themeColorMeta.setAttribute("content", THEME_COLORS[state.prefs.theme]);
+        }
+
+        document.querySelectorAll(".theme-chip").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.setTheme === state.prefs.theme);
+        });
+        document.querySelectorAll("[data-set-font]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.setFont === state.prefs.fontFamily);
+        });
+        els.fontSizeVal.textContent = `${state.prefs.fontSize} px`;
+
+        const isKokoro = state.prefs.engine === "kokoro";
+        els.engineWebSpeechBtn.classList.toggle("active", !isKokoro);
+        els.engineKokoroBtn.classList.toggle("active", isKokoro);
+        els.kokoroPanel.style.display = isKokoro ? "block" : "none";
+        els.webSpeechPanel.style.display = isKokoro ? "none" : "block";
+        els.pitchSection.style.display = isKokoro ? "none" : "block";
+        els.estWordRow.style.display = isKokoro ? "none" : "flex";
+        els.kokoroVoiceSelect.value = state.prefs.kokoroVoice;
+        els.dockEnginePill.textContent = isKokoro ? "Kokoro AI" : "Device";
+
+        els.rateSlider.value = String(state.prefs.rate);
+        els.rateReadout.textContent = `${state.prefs.rate.toFixed(2)}×`;
+        els.speedCycleBtn.textContent = `${Number(state.prefs.rate.toFixed(2))}×`;
+        els.pitchSlider.value = String(state.prefs.pitch);
+        els.pitchReadout.textContent = state.prefs.pitch.toFixed(2);
+
+        els.speedPresetRow.querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", Math.abs(Number(b.dataset.rate) - state.prefs.rate) < 0.01);
+        });
+
+        els.estWordToggle.checked = !!state.prefs.estWordSync;
+        els.autoScrollToggle.checked = !!state.prefs.autoScroll;
+        els.autoScrollToggleTop.checked = !!state.prefs.autoScroll;
+      }
+
+      function setRate(val, restartIfPlaying = true) {
+        const clamped = Math.min(2.5, Math.max(0.5, Math.round(val * 20) / 20));
+        state.prefs.rate = clamped;
+        savePrefs();
+        applyPrefsToUI();
+        if (state.prefs.engine === "kokoro") {
+          // Live speed update with zero re-synthesis!
+          kokoroAudio.playbackRate = clamped;
+        } else if (restartIfPlaying && state.isPlaying) {
+          speakCurrentSentence();
+        }
+      }
+
+      function renderSpeedPresets() {
+        els.speedPresetRow.innerHTML = "";
+        SPEED_PRESETS.forEach((spd) => {
+          const btn = document.createElement("button");
+          btn.className = "pill-btn";
+          btn.dataset.rate = String(spd);
+          btn.textContent = `${spd}×`;
+          btn.addEventListener("click", () => setRate(spd));
+          els.speedPresetRow.appendChild(btn);
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         Overlays (Drawer, Popovers, Install Modal)
+      --------------------------------------------------------------- */
+      function closeOverlays() {
+        els.tocDrawer.classList.remove("open");
+        els.scrim.classList.remove("open");
+        els.appearancePopover.classList.remove("open");
+        els.audioPopover.classList.remove("open");
+        els.installModal.classList.remove("open");
+        els.appearanceBtn.setAttribute("aria-expanded", "false");
+        els.audioSettingsBtn.setAttribute("aria-expanded", "false");
+      }
+
+      function openDrawer() {
+        closeOverlays();
+        els.tocDrawer.classList.add("open");
+        els.scrim.classList.add("open");
+      }
+
+      function openInstallModal() {
+        closeOverlays();
+        els.installModal.classList.add("open");
+      }
+
+      function togglePopover(pop, btn) {
+        const willOpen = !pop.classList.contains("open");
+        closeOverlays();
+        if (willOpen) {
+          pop.classList.add("open");
+          btn.setAttribute("aria-expanded", "true");
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Loading a Book
+      --------------------------------------------------------------- */
+      function loadBook(bookObj, announce = false) {
+        if (state.book) {
+          stopPlayback(true);
+        } else {
+          cancelSpeech();
+          state.isPlaying = false;
+          state.isPaused = false;
+          state.wordIndex = -1;
+        }
+        state.book = bookObj;
+
+        const saved = loadPosition(bookObj);
+        if (saved && saved.chapterIndex < bookObj.chapters.length) {
+          state.chapterIndex = Math.max(0, saved.chapterIndex);
+          const maxS = Math.max(0, bookObj.chapters[state.chapterIndex].sentenceCount - 1);
+          state.sentenceIndex = Math.min(Math.max(0, saved.sentenceIndex), maxS);
+          renderChapter();
+          if (state.chapterIndex > 0 || state.sentenceIndex > 0) {
+            showToast(`Resumed at Chapter ${state.chapterIndex + 1}, sentence ${state.sentenceIndex + 1}`);
+          } else if (announce) {
+            showToast(`Loaded "${bookObj.title}"`);
+          }
+        } else {
+          state.chapterIndex = 0;
+          state.sentenceIndex = 0;
+          renderChapter();
+          window.scrollTo({ top: 0 });
+          if (announce) showToast(`Loaded "${bookObj.title}"`);
+        }
+      }
+
+      async function handleFileSelection(file) {
+        if (!file) return;
+        const lower = file.name.toLowerCase();
+        if (!lower.endsWith(".epub") && !lower.endsWith(".pdf") && !lower.endsWith(".txt")) {
+          showToast("Please select an .epub, .pdf, or .txt file.");
+          return;
+        }
+        showToast(`Parsing "${file.name}"…`, 4500);
+        try {
+          let parsedBook;
+          if (lower.endsWith(".epub")) parsedBook = await parseEpubFile(file);
+          else if (lower.endsWith(".pdf")) parsedBook = await parsePdfFile(file);
+          else parsedBook = await parseTxtFile(file);
+          loadBook(parsedBook, true);
+          state.convChapterIdx = 0;
+          syncConvertStudioUI();
+        } catch (err) {
+          showToast(err.message || "Could not open file.", 4400);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Event Listeners
+      --------------------------------------------------------------- */
+      function bindEvents() {
+        els.tocToggleBtn.addEventListener("click", openDrawer);
+        els.tocCloseBtn.addEventListener("click", closeOverlays);
+        els.scrim.addEventListener("click", closeOverlays);
+        els.installIphoneBtn.addEventListener("click", openInstallModal);
+        els.drawerInstallBtn.addEventListener("click", openInstallModal);
+        els.installCloseBtn.addEventListener("click", closeOverlays);
+        els.installModal.addEventListener("click", (e) => {
+          if (e.target === els.installModal) closeOverlays();
+        });
+
+        els.appearanceBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          togglePopover(els.appearancePopover, els.appearanceBtn);
+        });
+        els.audioSettingsBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          togglePopover(els.audioPopover, els.audioSettingsBtn);
+        });
+
+        document.addEventListener("click", (e) => {
+          if (
+            !els.appearancePopover.contains(e.target) &&
+            !els.appearanceBtn.contains(e.target) &&
+            !els.audioPopover.contains(e.target) &&
+            !els.audioSettingsBtn.contains(e.target)
+          ) {
+            els.appearancePopover.classList.remove("open");
+            els.audioPopover.classList.remove("open");
+            els.appearanceBtn.setAttribute("aria-expanded", "false");
+            els.audioSettingsBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+
+        // Engine selector & Kokoro
+        els.engineWebSpeechBtn.addEventListener("click", () => setEngine("webspeech"));
+        els.engineKokoroBtn.addEventListener("click", () => setEngine("kokoro"));
+        els.loadKokoroBtn.addEventListener("click", () => { unlockIOSAudio(); loadKokoroModel(); });
+        els.fallbackToDeviceBtn.addEventListener("click", () => setEngine("webspeech"));
+        els.kokoroVoiceSelect.addEventListener("change", (e) => {
+          state.prefs.kokoroVoice = e.target.value;
+          savePrefs();
+          if (state.isPlaying && state.prefs.engine === "kokoro") speakCurrentSentence();
+        });
+        els.kokoroPreviewBtn.addEventListener("click", previewKokoroVoice);
+        els.webSpeechPreviewBtn.addEventListener("click", previewWebSpeechVoice);
+
+        // EPUB Import
+        els.openEpubBtn.addEventListener("click", () => els.epubInput.click());
+        els.drawerImportBtn.addEventListener("click", () => { closeOverlays(); els.epubInput.click(); });
+        els.drawerDemoBtn.addEventListener("click", () => { closeOverlays(); loadBook(buildBook(DEMO_RAW), true); });
+        els.epubInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleFileSelection(file);
+          e.target.value = "";
+        });
+
+        els.resetProgressBtn.addEventListener("click", () => {
+          if (!state.book) return;
+          storageRemove(bookPosKey(state.book));
+          goToChapter(0, 0, false);
+          closeOverlays();
+          showToast("Reading progress reset.");
+        });
+
+        // Drag and Drop
+        let dragDepth = 0;
+        window.addEventListener("dragenter", (e) => {
+          if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) {
+            dragDepth++;
+            els.dropOverlay.classList.add("visible");
+          }
+        });
+        window.addEventListener("dragleave", () => {
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0) els.dropOverlay.classList.remove("visible");
+        });
+        window.addEventListener("dragover", (e) => e.preventDefault());
+        window.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dragDepth = 0;
+          els.dropOverlay.classList.remove("visible");
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleFileSelection(file);
+        });
+
+        // Reader click-to-jump
+        els.chapterContent.addEventListener("click", (e) => {
+          const sEl = e.target.closest(".sentence");
+          if (!sEl) return;
+          const sIdx = Number(sEl.dataset.sIdx);
+          if (Number.isNaN(sIdx)) return;
+
+          const wEl = e.target.closest(".word");
+          const wIdx = wEl ? Number(wEl.dataset.wIdx) : 0;
+
+          state.sentenceIndex = sIdx;
+          state.wordIndex = wIdx;
+          state.autoScrollTempPaused = false;
+          els.resumeScrollPill.classList.remove("visible");
+          savePosition();
+
+          if (state.isPlaying) speakCurrentSentence();
+          else {
+            updateHighlight(false);
+            updateProgressUI();
+            showToast(`Jumped to sentence ${sIdx + 1}`);
+          }
+        });
+
+        // Audio controls
+        els.playPauseBtn.addEventListener("click", togglePlayPause);
+        els.prevSentBtn.addEventListener("click", () => stepSentence(-1));
+        els.nextSentBtn.addEventListener("click", () => stepSentence(1));
+        els.prevChapBtn.addEventListener("click", () => goToChapter(state.chapterIndex - 1, 0, state.isPlaying));
+        els.nextChapBtn.addEventListener("click", () => goToChapter(state.chapterIndex + 1, 0, state.isPlaying));
+        els.footerPrevBtn.addEventListener("click", () => goToChapter(state.chapterIndex - 1, 0, state.isPlaying));
+        els.footerNextBtn.addEventListener("click", () => goToChapter(state.chapterIndex + 1, 0, state.isPlaying));
+
+        els.speedCycleBtn.addEventListener("click", () => {
+          const next = SPEED_PRESETS.find((s) => s > state.prefs.rate + 0.01) || SPEED_PRESETS[0];
+          setRate(next);
+          showToast(`Speed: ${next}×`);
+        });
+
+        // Appearance controls
+        document.querySelectorAll(".theme-chip").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.prefs.theme = btn.dataset.setTheme;
+            savePrefs();
+            applyPrefsToUI();
+          });
+        });
+        document.querySelectorAll("[data-set-font]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.prefs.fontFamily = btn.dataset.setFont;
+            savePrefs();
+            applyPrefsToUI();
+          });
+        });
+        els.fontDecBtn.addEventListener("click", () => {
+          state.prefs.fontSize = Math.max(15, state.prefs.fontSize - 1);
+          savePrefs();
+          applyPrefsToUI();
+        });
+        els.fontIncBtn.addEventListener("click", () => {
+          state.prefs.fontSize = Math.min(28, state.prefs.fontSize + 1);
+          savePrefs();
+          applyPrefsToUI();
+        });
+
+        // Audio popover controls
+        els.voiceSelect.addEventListener("change", (e) => {
+          state.prefs.voiceURI = e.target.value;
+          savePrefs();
+          if (state.isPlaying && state.prefs.engine === "webspeech") speakCurrentSentence();
+        });
+        els.rateSlider.addEventListener("input", (e) => setRate(Number(e.target.value), false));
+        els.rateSlider.addEventListener("change", () => {
+          if (state.isPlaying && state.prefs.engine === "webspeech") speakCurrentSentence();
+        });
+        els.pitchSlider.addEventListener("input", (e) => {
+          state.prefs.pitch = Number(e.target.value);
+          savePrefs();
+          applyPrefsToUI();
+        });
+        els.pitchSlider.addEventListener("change", () => {
+          if (state.isPlaying && state.prefs.engine === "webspeech") speakCurrentSentence();
+        });
+        els.sleepPresetRow.querySelectorAll(".pill-btn").forEach((btn) => {
+          btn.addEventListener("click", () => setSleepTimer(Number(btn.dataset.sleep)));
+        });
+        els.estWordToggle.addEventListener("change", (e) => {
+          state.prefs.estWordSync = e.target.checked;
+          savePrefs();
+        });
+        function handleAutoScrollToggle(checked) {
+          state.prefs.autoScroll = checked;
+          state.autoScrollTempPaused = false;
+          els.resumeScrollPill.classList.remove("visible");
+          savePrefs();
+          applyPrefsToUI();
+        }
+        els.autoScrollToggle.addEventListener("change", (e) => handleAutoScrollToggle(e.target.checked));
+        els.autoScrollToggleTop.addEventListener("change", (e) => handleAutoScrollToggle(e.target.checked));
+
+        // Smart pause auto-scroll on manual user scroll
+        window.addEventListener("scroll", () => {
+          if (!state.isPlaying || !state.prefs.autoScroll) return;
+          if (Date.now() < state.programmaticScrollUntil) return;
+          if (!state.autoScrollTempPaused) {
+            state.autoScrollTempPaused = true;
+            els.resumeScrollPill.classList.add("visible");
+          }
+        }, { passive: true });
+
+        els.resumeScrollPill.addEventListener("click", () => {
+          state.autoScrollTempPaused = false;
+          els.resumeScrollPill.classList.remove("visible");
+          updateHighlight(true);
+        });
+
+        // Re-acquire wake lock when returning to tab on iPhone
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && state.isPlaying) {
+            requestWakeLock();
+          }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e) => {
+          const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+          if (tag === "input" || tag === "select" || tag === "textarea") return;
+
+          if (e.code === "Escape") { closeOverlays(); return; }
+          if (e.code === "Space") {
+            e.preventDefault();
+            togglePlayPause();
+          } else if (e.code === "ArrowLeft") {
+            e.preventDefault();
+            if (e.shiftKey) goToChapter(state.chapterIndex - 1, 0, state.isPlaying);
+            else stepSentence(-1);
+          } else if (e.code === "ArrowRight") {
+            e.preventDefault();
+            if (e.shiftKey) goToChapter(state.chapterIndex + 1, 0, state.isPlaying);
+            else stepSentence(1);
+          }
+        });
+
+        window.addEventListener("beforeunload", () => {
+          savePosition();
+          cancelSpeech();
+          releaseWakeLock();
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         Init
+      --------------------------------------------------------------- */
+
+      /* ---------------------------------------------------------------
+         Dynamic Script Loader + PDF / TXT Parsers + MP3 Encoder
+      --------------------------------------------------------------- */
+      const KOKORO_NARRATORS = [
+        { id: "af_heart",   name: "Heart",   accent: "US Female · Grade A",  tone: "Warm, natural, expressive",    initials: "H", color: "#a65c28" },
+        { id: "af_bella",   name: "Bella",   accent: "US Female · Grade A-", tone: "Clear, bright storytelling",   initials: "B", color: "#b45309" },
+        { id: "af_nicole",  name: "Nicole",  accent: "US Female",            tone: "Calm, intimate narration",     initials: "N", color: "#7c3aed" },
+        { id: "am_adam",    name: "Adam",    accent: "US Male",              tone: "Deep, steady documentary",     initials: "A", color: "#1d4ed8" },
+        { id: "am_michael", name: "Michael", accent: "US Male",              tone: "Smooth, classic audiobook",    initials: "M", color: "#0f766e" },
+        { id: "bf_emma",    name: "Emma",    accent: "UK Female",            tone: "Refined British prose",        initials: "E", color: "#be185d" },
+        { id: "bm_george",  name: "George",  accent: "UK Male",              tone: "Rich British storyteller",     initials: "G", color: "#334155" }
+      ];
+
+      function loadExternalScript(url) {
+        return new Promise((resolve, reject) => {
+          const existing = document.querySelector(`script[src="${url}"]`);
+          if (existing) {
+            if (existing.dataset.loaded === "1") return resolve();
+            existing.addEventListener("load", () => resolve());
+            existing.addEventListener("error", () => reject(new Error(`Failed to load ${url}`)));
+            return;
+          }
+          const s = document.createElement("script");
+          s.src = url;
+          s.async = true;
+          s.onload = () => { s.dataset.loaded = "1"; resolve(); };
+          s.onerror = () => reject(new Error(`Failed to load ${url}`));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensurePdfJs() {
+        if (window.pdfjsLib) return window.pdfjsLib;
+        await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+        if (!window.pdfjsLib) throw new Error("PDF.js failed to initialize.");
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        return window.pdfjsLib;
+      }
+
+      async function ensureLameJs() {
+        if (window.lamejs && window.lamejs.Mp3Encoder) return window.lamejs;
+        const urls = [
+          "https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js",
+          "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"
+        ];
+        for (const u of urls) {
+          try {
+            await loadExternalScript(u);
+            if (window.lamejs && window.lamejs.Mp3Encoder) return window.lamejs;
+          } catch (_) { /* try next */ }
+        }
+        return null;
+      }
+
+      function isStandalonePageNumber(line) {
+        const t = line.trim();
+        if (!t) return true;
+        return /^(?:page\s*)?\d{1,5}(?:\s*(?:of|\/)\s*\d{1,5})?$/i.test(t) ||
+               /^[-–—·•]\s*\d{1,5}\s*[-–—·•]$/.test(t);
+      }
+
+      function normalizeHeaderKey(line) {
+        return line.toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+      }
+
+      async function parsePdfFile(file) {
+        const pdfjs = await ensurePdfJs();
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjs.getDocument({ data: buf }).promise;
+        const numPages = pdf.numPages;
+        if (numPages === 0) throw new Error("PDF has no readable pages.");
+
+        const pageLines = [];
+        for (let p = 1; p <= numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          const lineMap = new Map();
+          for (const item of content.items) {
+            if (!item.str || !item.str.trim()) continue;
+            const y = Math.round((item.transform ? item.transform[5] : 0) / 4) * 4;
+            if (!lineMap.has(y)) lineMap.set(y, []);
+            lineMap.get(y).push({ x: item.transform ? item.transform[4] : 0, str: item.str });
+          }
+          const lines = Array.from(lineMap.entries())
+            .sort((a, b) => b[0] - a[0])
+            .map(([, parts]) => parts.sort((a, b) => a.x - b.x).map((pt) => pt.str).join(" ").replace(/\s+/g, " ").trim())
+            .filter(Boolean);
+          pageLines.push(lines);
+        }
+
+        // Detect repeating headers/footers across pages
+        const edgeCounts = new Map();
+        pageLines.forEach((lines) => {
+          if (lines.length === 0) return;
+          const candidates = [lines[0]];
+          if (lines.length > 1) candidates.push(lines[lines.length - 1]);
+          candidates.forEach((l) => {
+            const k = normalizeHeaderKey(l);
+            if (k && k.length < 90) edgeCounts.set(k, (edgeCounts.get(k) || 0) + 1);
+          });
+        });
+        const repeatThreshold = numPages >= 4 ? Math.max(2, Math.floor(numPages * 0.3)) : 2;
+        const repeatingEdges = new Set();
+        edgeCounts.forEach((cnt, key) => {
+          if (numPages >= 2 && cnt >= repeatThreshold) repeatingEdges.add(key);
+        });
+
+        // Clean lines and build paragraphs
+        const cleanedParagraphs = [];
+        let buffer = "";
+        const flushBuffer = () => {
+          const t = buffer.replace(/\s+/g, " ").trim();
+          if (t.length > 1) cleanedParagraphs.push(t);
+          buffer = "";
+        };
+
+        pageLines.forEach((lines) => {
+          lines.forEach((line, idx) => {
+            const isEdge = idx === 0 || idx === lines.length - 1;
+            if (isStandalonePageNumber(line)) return;
+            if (isEdge && repeatingEdges.has(normalizeHeaderKey(line))) return;
+
+            if (/^(chapter|part|section)\s+([0-9]+|[ivxlcdm]+)\b/i.test(line) && line.length < 80) {
+              flushBuffer();
+              cleanedParagraphs.push("__CHAP__" + line);
+              return;
+            }
+            if (!buffer) {
+              buffer = line;
+            } else if (buffer.endsWith("-")) {
+              buffer = buffer.slice(0, -1) + line;
+            } else if (/[.!?]["'”’\)\]]*$/.test(buffer) && /^[A-Z"“]/.test(line)) {
+              flushBuffer();
+              buffer = line;
+            } else {
+              buffer += " " + line;
+            }
+          });
+        });
+        flushBuffer();
+
+        if (cleanedParagraphs.length === 0) {
+          throw new Error("No extractable text found (this PDF may be scanned images).");
+        }
+
+        const chapters = [];
+        let curr = { title: "Opening", blocks: [] };
+        let hasExplicitChapters = cleanedParagraphs.some((p) => p.startsWith("__CHAP__"));
+
+        if (hasExplicitChapters) {
+          for (const p of cleanedParagraphs) {
+            if (p.startsWith("__CHAP__")) {
+              if (curr.blocks.length > 0) chapters.push(curr);
+              curr = { title: p.slice(8).trim(), blocks: [] };
+            } else {
+              curr.blocks.push({ type: "p", text: p });
+            }
+          }
+          if (curr.blocks.length > 0) chapters.push(curr);
+        } else {
+          // Group into manageable ~1500-word sections for smooth iPhone conversion
+          let words = 0;
+          let secIdx = 1;
+          curr = { title: `Section 1`, blocks: [] };
+          for (const p of cleanedParagraphs) {
+            const wc = p.split(/\s+/).length;
+            if (words > 0 && words + wc > 1500) {
+              chapters.push(curr);
+              secIdx++;
+              curr = { title: `Section ${secIdx}`, blocks: [] };
+              words = 0;
+            }
+            curr.blocks.push({ type: "p", text: p });
+            words += wc;
+          }
+          if (curr.blocks.length > 0) chapters.push(curr);
+        }
+
+        const title = file.name.replace(/\.pdf$/i, "");
+        return buildBook({
+          id: "pdf_" + title.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 60) + "_" + numPages,
+          title,
+          author: `PDF Document (${numPages} pages · headers cleaned)`,
+          format: "PDF",
+          isDemo: false,
+          chapters
+        });
+      }
+
+      async function parseTxtFile(file) {
+        const text = await file.text();
+        const rawParas = text.replace(/\r\n/g, "\n").split(/\n{2,}/)
+          .map((p) => p.replace(/\n/g, " ").replace(/\s+/g, " ").trim())
+          .filter((p) => p.length > 0);
+        if (rawParas.length === 0) throw new Error("This TXT file appears to be empty.");
+
+        const hasMarkers = rawParas.some((p) => /^(chapter|part|section)\s+([0-9]+|[ivxlcdm]+)\b/i.test(p) && p.length < 80);
+        const chapters = [];
+        if (hasMarkers) {
+          let curr = { title: "Opening", blocks: [] };
+          for (const p of rawParas) {
+            if (/^(chapter|part|section)\s+([0-9]+|[ivxlcdm]+)\b/i.test(p) && p.length < 80) {
+              if (curr.blocks.length > 0) chapters.push(curr);
+              curr = { title: p, blocks: [] };
+            } else {
+              curr.blocks.push({ type: "p", text: p });
+            }
+          }
+          if (curr.blocks.length > 0) chapters.push(curr);
+        } else {
+          let words = 0;
+          let secIdx = 1;
+          let curr = { title: "Manuscript", blocks: [] };
+          for (const p of rawParas) {
+            const wc = p.split(/\s+/).length;
+            if (words > 0 && words + wc > 1800) {
+              if (secIdx === 1) curr.title = "Section 1";
+              chapters.push(curr);
+              secIdx++;
+              curr = { title: `Section ${secIdx}`, blocks: [] };
+              words = 0;
+            }
+            curr.blocks.push({ type: "p", text: p });
+            words += wc;
+          }
+          if (curr.blocks.length > 0) chapters.push(curr);
+        }
+
+        const title = file.name.replace(/\.txt$/i, "");
+        return buildBook({
+          id: "txt_" + title.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 60) + "_" + text.length,
+          title,
+          author: "Plain Text Manuscript",
+          format: "TXT",
+          isDemo: false,
+          chapters
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         Audio PCM Encoding (MP3 via lamejs + WAV fallback)
+      --------------------------------------------------------------- */
+      function rawToFloat32AndSr(raw) {
+        if (raw && raw.audio && raw.sampling_rate) {
+          return { samples: raw.audio, sampleRate: raw.sampling_rate };
+        }
+        throw new Error("Audio sample buffer missing from Kokoro output.");
+      }
+
+      function float32Concat(arrays) {
+        let total = 0;
+        for (const a of arrays) total += a.length;
+        const out = new Float32Array(total);
+        let offset = 0;
+        for (const a of arrays) {
+          out.set(a, offset);
+          offset += a.length;
+        }
+        return out;
+      }
+
+      function floatToInt16(floatArr) {
+        const out = new Int16Array(floatArr.length);
+        for (let i = 0; i < floatArr.length; i++) {
+          const s = Math.max(-1, Math.min(1, floatArr[i]));
+          out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return out;
+      }
+
+      // Proper 44-byte RIFF WAV encoder (correct fmt/data byte offsets)
+      function encodeWavBlobExact(floatSamples, sampleRate) {
+        const pcm = floatToInt16(floatSamples);
+        const buf = new ArrayBuffer(44 + pcm.length * 2);
+        const view = new DataView(buf);
+        const w = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+        w(0, "RIFF");
+        view.setUint32(4, 36 + pcm.length * 2, true);
+        w(8, "WAVE");
+        w(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        w(36, "data");
+        view.setUint32(40, pcm.length * 2, true);
+        new Uint8Array(buf, 44).set(new Uint8Array(pcm.buffer));
+        return new Blob([buf], { type: "audio/wav" });
+      }
+
+      async function encodeMp3Blob(floatSamples, sampleRate) {
+        const lame = await ensureLameJs();
+        if (!lame) return { blob: encodeWavBlobExact(floatSamples, sampleRate), format: "WAV" };
+
+        const pcm = floatToInt16(floatSamples);
+        const encoder = new lame.Mp3Encoder(1, sampleRate, 128);
+        const blockSize = 1152;
+        const mp3Chunks = [];
+        for (let i = 0; i < pcm.length; i += blockSize) {
+          const slice = pcm.subarray(i, i + blockSize);
+          const buf = encoder.encodeBuffer(slice);
+          if (buf.length > 0) mp3Chunks.push(buf);
+          if (i % (blockSize * 40) === 0) {
+            await new Promise((r) => setTimeout(r, 0)); // yield to UI thread
+          }
+        }
+        const end = encoder.flush();
+        if (end.length > 0) mp3Chunks.push(end);
+        return { blob: new Blob(mp3Chunks, { type: "audio/mpeg" }), format: "MP3" };
+      }
+
+      /* ---------------------------------------------------------------
+         Convert to Audio Studio UI & Logic
+      --------------------------------------------------------------- */
+      function setAppMode(mode) {
+        state.appMode = mode;
+        const isConvert = mode === "convert";
+        $("tabReadAlong").classList.toggle("active", !isConvert);
+        $("tabConvert").classList.toggle("active", isConvert);
+        $("readerShell").style.display = isConvert ? "none" : "block";
+        $("audioDockWrap").style.display = isConvert ? "none" : "flex";
+        $("convertView").classList.toggle("active", isConvert);
+        if (isConvert) {
+          if (state.isPlaying) pausePlayback();
+          state.convChapterIdx = state.chapterIndex;
+          syncConvertStudioUI();
+        }
+      }
+
+      function countWords(text) {
+        const t = text.trim();
+        return t ? t.split(/\s+/).length : 0;
+      }
+
+      function formatDurationShort(totalSeconds) {
+        const s = Math.max(0, Math.round(totalSeconds));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        if (h > 0) return `${h}h ${m}m`;
+        if (m > 0) return `${m}:${String(sec).padStart(2, "0")}`;
+        return `${sec}s`;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function buildChunksFromChapters(chapters, maxChars = 320) {
+        const chunks = [];
+        for (const ch of chapters) {
+          let buf = "";
+          for (const b of ch.blocks) {
+            for (const s of b.sentences) {
+              if (!buf) buf = s.text;
+              else if (buf.length + 1 + s.text.length <= maxChars) buf += " " + s.text;
+              else { chunks.push({ chapterTitle: ch.title, text: buf }); buf = s.text; }
+            }
+          }
+          if (buf) chunks.push({ chapterTitle: ch.title, text: buf });
+        }
+        return chunks;
+      }
+
+      function getSelectedConvertChapters() {
+        const book = state.book;
+        if (!book || !book.chapters.length) return [];
+        if (state.convScope === "full") return book.chapters;
+        const idx = Math.min(state.convChapterIdx, book.chapters.length - 1);
+        return [book.chapters[Math.max(0, idx)]];
+      }
+
+      function renderNarratorGrid() {
+        const grid = $("narratorGrid");
+        grid.innerHTML = "";
+        KOKORO_NARRATORS.forEach((n) => {
+          const card = document.createElement("div");
+          card.className = "narrator-card" + (state.prefs.kokoroVoice === n.id ? " active" : "");
+          card.innerHTML = `
+            <div class="narrator-top">
+              <div class="narrator-avatar" style="background:${n.color};">${n.initials}</div>
+              <div style="min-width:0;">
+                <div class="narrator-name">${n.name}</div>
+                <div class="narrator-accent">${n.accent}</div>
+              </div>
+            </div>
+            <div class="narrator-tone">${n.tone}</div>
+            <button class="narrator-sample-btn" data-sample="${n.id}">▶ Sample</button>
+          `;
+          card.addEventListener("click", (e) => {
+            if (e.target.closest(".narrator-sample-btn")) return;
+            state.prefs.kokoroVoice = n.id;
+            savePrefs();
+            applyPrefsToUI();
+            renderNarratorGrid();
+          });
+          card.querySelector(".narrator-sample-btn").addEventListener("click", async (e) => {
+            e.stopPropagation();
+            state.prefs.kokoroVoice = n.id;
+            savePrefs();
+            applyPrefsToUI();
+            renderNarratorGrid();
+            await runConvertPreview(n.id, `Hi, I'm ${n.name}. This is how your audiobook will sound in FolioVoice.`);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function syncConvertStudioUI() {
+        const book = state.book;
+        if (!book) return;
+        $("convFormatBadge").textContent = book.format || (book.isDemo ? "DEMO" : "EPUB");
+        $("convBookTitle").textContent = book.title;
+        $("convBookAuthor").textContent = `${book.author} · ${book.chapters.length} ${book.chapters.length === 1 ? "chapter" : "chapters"}`;
+
+        const sel = $("convChapterSelect");
+        sel.innerHTML = "";
+        book.chapters.forEach((ch, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = `${idx + 1}. ${ch.title}`;
+          sel.appendChild(opt);
+        });
+        sel.value = String(Math.min(state.convChapterIdx, book.chapters.length - 1));
+        sel.disabled = state.convScope === "full";
+
+        $("scopeChapterBtn").classList.toggle("active", state.convScope === "chapter");
+        $("scopeFullBtn").classList.toggle("active", state.convScope === "full");
+        $("fmtMp3Btn").classList.toggle("active", state.convFormat === "mp3");
+        $("fmtWavBtn").classList.toggle("active", state.convFormat === "wav");
+
+        const targetChapters = getSelectedConvertChapters();
+        const chunks = buildChunksFromChapters(targetChapters);
+        let words = 0;
+        for (const ch of chunks) words += countWords(ch.text);
+        const estSeconds = (words / (150 * state.convSpeed)) * 60;
+
+        $("convWordCount").textContent = words.toLocaleString();
+        $("convEstDuration").textContent = formatDurationShort(estSeconds);
+        $("convChunkCount").textContent = String(chunks.length);
+        $("convIphoneTip").classList.toggle("visible", state.convScope === "full" && words > 10000);
+
+        $("convKokoroBadge").textContent = state.kokoroTTS
+          ? `Ready · ${state.kokoroDevice.toUpperCase()} (${state.kokoroDtype})`
+          : (state.kokoroLoading ? "Loading…" : "Not loaded");
+        $("convKokoroBadge").classList.toggle("ok", !!state.kokoroTTS);
+        $("convLoadKokoroBtn").style.display = state.kokoroTTS ? "none" : "inline-block";
+
+        $("convSpeedRow").querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", Math.abs(Number(b.dataset.convSpeed) - state.convSpeed) < 0.01);
+        });
+
+        renderNarratorGrid();
+      }
+
+      async function ensureKokoroFromStudio() {
+        if (state.kokoroTTS) return state.kokoroTTS;
+        $("convKokoroProgressWrap").style.display = "block";
+        $("convLoadKokoroBtn").disabled = true;
+        const mirrorInterval = setInterval(() => {
+          $("convKokoroProgressFill").style.width = els.kokoroProgressFill.style.width;
+          $("convKokoroProgressLabel").textContent = els.kokoroProgressLabel.textContent;
+          $("convKokoroProgressPct").textContent = els.kokoroProgressPct.textContent;
+        }, 180);
+        try {
+          const tts = await loadKokoroModel();
+          return tts;
+        } finally {
+          clearInterval(mirrorInterval);
+          $("convLoadKokoroBtn").disabled = false;
+          if (state.kokoroTTS) $("convKokoroProgressWrap").style.display = "none";
+          syncConvertStudioUI();
+        }
+      }
+
+      async function runConvertPreview(voiceId, customText) {
+        unlockIOSAudio();
+        const btn = $("convPreviewBtn");
+        btn.disabled = true;
+        btn.textContent = "Generating preview…";
+        try {
+          const tts = await ensureKokoroFromStudio();
+          if (!tts) return;
+          let text = customText;
+          if (!text) {
+            const target = getSelectedConvertChapters();
+            const firstText = target.flatMap((c) => c.blocks.flatMap((b) => b.sentences.map((s) => s.text))).join(" ");
+            text = firstText.split(/\s+/).slice(0, 52).join(" ") || "Hello! This is a preview from FolioVoice.";
+          }
+          const raw = await tts.generate(text, { voice: voiceId || state.prefs.kokoroVoice, speed: state.convSpeed });
+          const url = rawAudioToBlobUrl(raw);
+          const audioEl = $("convPreviewAudio");
+          $("convPreviewWrap").style.display = "flex";
+          const narrator = KOKORO_NARRATORS.find((n) => n.id === (voiceId || state.prefs.kokoroVoice));
+          $("convPreviewLabel").textContent = `Preview · ${narrator ? narrator.name : voiceId} (${state.convSpeed}×)`;
+          audioEl.src = url;
+          await audioEl.play().catch(() => {});
+        } catch (err) {
+          showToast("Preview failed — check Kokoro status or device memory.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Generate Preview (~50 words)";
+        }
+      }
+
+      function setPipelineStage(stage) {
+        const order = ["read", "prepare", "record", "finalize"];
+        const idx = order.indexOf(stage);
+        const ids = ["pipeRead", "pipePrepare", "pipeRecord", "pipeFinalize"];
+        ids.forEach((id, i) => {
+          const el = $(id);
+          el.classList.remove("active", "done");
+          if (i < idx) el.classList.add("done");
+          else if (i === idx) el.classList.add("active");
+        });
+      }
+
+      async function runAudiobookConversion() {
+        if (state.convRunning) return;
+        unlockIOSAudio();
+
+        const targetChapters = getSelectedConvertChapters();
+        if (targetChapters.length === 0) return;
+
+        const token = ++state.convCancelToken;
+        state.convRunning = true;
+        const startTime = Date.now();
+        $("convStartBtn").disabled = true;
+        $("convProgressCard").style.display = "flex";
+        $("convResultCard").style.display = "none";
+        setPipelineStage("read");
+        $("convProgressFill").style.width = "4%";
+        $("convStageDetail").textContent = "Reading chapters…";
+        $("convEtaText").textContent = "4%";
+        requestWakeLock();
+
+        const elapsedTimer = setInterval(() => {
+          const secs = Math.floor((Date.now() - startTime) / 1000);
+          $("convElapsedText").textContent = `${formatDurationShort(secs)} elapsed`;
+        }, 1000);
+
+        try {
+          const chunks = buildChunksFromChapters(targetChapters);
+          if (chunks.length === 0) throw new Error("No text available to convert.");
+
+          setPipelineStage("prepare");
+          $("convProgressFill").style.width = "10%";
+          $("convStageDetail").textContent = `Prepared ${chunks.length} chunks · loading Kokoro AI…`;
+          $("convEtaText").textContent = "10%";
+
+          const tts = await ensureKokoroFromStudio();
+          if (token !== state.convCancelToken) return;
+          if (!tts) throw new Error("Kokoro AI could not be loaded.");
+
+          setPipelineStage("record");
+          const audioParts = [];
+          let sampleRate = 24000;
+          const silenceGap = () => new Float32Array(Math.floor(sampleRate * 0.28));
+          const voice = state.prefs.kokoroVoice;
+
+          for (let i = 0; i < chunks.length; i++) {
+            if (token !== state.convCancelToken) return;
+            const c = chunks[i];
+            const pct = 12 + Math.round(((i) / chunks.length) * 74);
+            $("convProgressFill").style.width = `${pct}%`;
+            $("convStageDetail").textContent = `Recording chunk ${i + 1} of ${chunks.length} · ${c.chapterTitle}`;
+            const avgPerChunk = i > 0 ? (Date.now() - startTime) / i : 0;
+            const etaSec = i > 0 ? Math.round(((chunks.length - i) * avgPerChunk) / 1000) : 0;
+            $("convEtaText").textContent = i > 0 ? `${pct}% · ~${formatDurationShort(etaSec)} left` : `${pct}%`;
+
+            const raw = await tts.generate(c.text, { voice, speed: state.convSpeed });
+            if (token !== state.convCancelToken) return;
+            const { samples, sampleRate: sr } = rawToFloat32AndSr(raw);
+            sampleRate = sr;
+            audioParts.push(samples);
+            if (i < chunks.length - 1) audioParts.push(silenceGap());
+          }
+
+          setPipelineStage("finalize");
+          $("convProgressFill").style.width = "92%";
+          $("convStageDetail").textContent = state.convFormat === "mp3" ? "Encoding MP3 audio…" : "Finalizing WAV audio…";
+          $("convEtaText").textContent = "92%";
+          await new Promise((r) => setTimeout(r, 20));
+
+          const merged = float32Concat(audioParts);
+          const audioDurationSec = merged.length / sampleRate;
+          let finalBlob, finalFormat;
+          if (state.convFormat === "mp3") {
+            const res = await encodeMp3Blob(merged, sampleRate);
+            finalBlob = res.blob;
+            finalFormat = res.format;
+          } else {
+            finalBlob = encodeWavBlobExact(merged, sampleRate);
+            finalFormat = "WAV";
+          }
+
+          if (token !== state.convCancelToken) return;
+          const url = URL.createObjectURL(finalBlob);
+          const elapsedSec = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+          const ext = finalFormat.toLowerCase();
+          const scopeLabel = state.convScope === "full" ? "FullBook" : `Ch${state.convChapterIdx + 1}`;
+          const safeTitle = state.book.title.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "").slice(0, 40) || "FolioVoice";
+          const fileName = `${safeTitle}_${scopeLabel}_${voice}.${ext}`;
+
+          $("convProgressFill").style.width = "100%";
+          $("convProgressCard").style.display = "none";
+          $("convResultCard").style.display = "flex";
+          $("resultFmtBadge").textContent = finalFormat;
+          $("resultTitleLabel").textContent = state.convScope === "full" ? state.book.title : targetChapters[0].title;
+          $("resultDuration").textContent = formatDurationShort(audioDurationSec);
+          $("resultSize").textContent = formatBytes(finalBlob.size);
+          $("resultProcTime").textContent = formatDurationShort(elapsedSec);
+          $("resultAudio").src = url;
+          const dl = $("resultDownloadBtn");
+          dl.href = url;
+          dl.download = fileName;
+          dl.textContent = `Download ${finalFormat}`;
+
+          const nextBtn = $("resultNextChapBtn");
+          if (state.convScope === "chapter" && state.convChapterIdx < state.book.chapters.length - 1) {
+            nextBtn.style.display = "inline-flex";
+          } else {
+            nextBtn.style.display = "none";
+          }
+
+          state.convExports.unshift({
+            title: state.convScope === "full" ? `${state.book.title} (Full)` : targetChapters[0].title,
+            url, fileName, format: finalFormat,
+            duration: formatDurationShort(audioDurationSec),
+            size: formatBytes(finalBlob.size)
+          });
+          renderExportHistory();
+          showToast(`Audiobook ready (${finalFormat} · ${formatBytes(finalBlob.size)})`);
+        } catch (err) {
+          if (token !== state.convCancelToken) return;
+          $("convProgressCard").style.display = "none";
+          showToast(err.message || "Conversion failed.", 4000);
+        } finally {
+          clearInterval(elapsedTimer);
+          state.convRunning = false;
+          $("convStartBtn").disabled = false;
+          releaseWakeLock();
+        }
+      }
+
+      function renderExportHistory() {
+        const card = $("convHistoryCard");
+        const list = $("convHistoryList");
+        if (state.convExports.length === 0) {
+          card.style.display = "none";
+          return;
+        }
+        card.style.display = "flex";
+        list.innerHTML = "";
+        state.convExports.forEach((ex) => {
+          const row = document.createElement("div");
+          row.className = "export-item";
+          row.innerHTML = `
+            <div class="export-item-meta">
+              <div class="export-item-name">${escapeHtml(ex.title)}</div>
+              <div class="export-item-sub">${ex.format} · ${ex.duration} · ${ex.size}</div>
+            </div>
+            <a class="preview-btn" href="${ex.url}" download="${ex.fileName}" style="display:inline-flex;align-items:center;text-decoration:none;height:34px;">Download</a>
+          `;
+          list.appendChild(row);
+        });
+      }
+
+      function bindStudioEvents() {
+        $("tabReadAlong").addEventListener("click", () => setAppMode("read"));
+        $("tabConvert").addEventListener("click", () => setAppMode("convert"));
+        $("convImportBtn").addEventListener("click", () => els.epubInput.click());
+        $("convLoadKokoroBtn").addEventListener("click", () => { unlockIOSAudio(); ensureKokoroFromStudio(); });
+
+        $("scopeChapterBtn").addEventListener("click", () => { state.convScope = "chapter"; syncConvertStudioUI(); });
+        $("scopeFullBtn").addEventListener("click", () => { state.convScope = "full"; syncConvertStudioUI(); });
+        $("convChapterSelect").addEventListener("change", (e) => {
+          state.convChapterIdx = Number(e.target.value) || 0;
+          syncConvertStudioUI();
+        });
+
+        $("fmtMp3Btn").addEventListener("click", () => { state.convFormat = "mp3"; syncConvertStudioUI(); });
+        $("fmtWavBtn").addEventListener("click", () => { state.convFormat = "wav"; syncConvertStudioUI(); });
+
+        $("convSpeedRow").querySelectorAll(".pill-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.convSpeed = Number(btn.dataset.convSpeed) || 1.0;
+            syncConvertStudioUI();
+          });
+        });
+
+        $("convPreviewBtn").addEventListener("click", () => runConvertPreview(state.prefs.kokoroVoice));
+        $("convStartBtn").addEventListener("click", runAudiobookConversion);
+        $("convCancelBtn").addEventListener("click", () => {
+          state.convCancelToken++;
+          state.convRunning = false;
+          $("convProgressCard").style.display = "none";
+          $("convStartBtn").disabled = false;
+          releaseWakeLock();
+          showToast("Conversion canceled.");
+        });
+        $("resultNextChapBtn").addEventListener("click", () => {
+          if (state.convChapterIdx < state.book.chapters.length - 1) {
+            state.convChapterIdx++;
+            state.convScope = "chapter";
+            syncConvertStudioUI();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        });
+      }
+
+      function init() {
+        loadPrefs();
+        renderSpeedPresets();
+        applyPrefsToUI();
+        bindEvents();
+        bindStudioEvents();
+
+        if ("speechSynthesis" in window) {
+          populateVoices();
+          window.speechSynthesis.onvoiceschanged = populateVoices;
+        }
+
+        loadBook(buildBook(DEMO_RAW), false);
+        syncConvertStudioUI();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
